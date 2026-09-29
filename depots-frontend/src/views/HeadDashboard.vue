@@ -136,7 +136,7 @@ const getToken = () => localStorage.getItem('depots_token')
 
 const fetchPending = async () => {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/users/pending`, {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/users/pending`, {
       headers: { Authorization: `Bearer ${getToken()}` },
     })
     if (res.ok) pendingUsers.value = await res.json()
@@ -147,7 +147,7 @@ const fetchPending = async () => {
 
 const fetchApproved = async () => {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/users/approved`, {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/users/approved`, {
       headers: { Authorization: `Bearer ${getToken()}` },
     })
     if (res.ok) approvedUsers.value = await res.json()
@@ -158,7 +158,7 @@ const fetchApproved = async () => {
 
 const approveUser = async (id) => {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/users/${id}/approve`, {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/users/${id}/approve`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${getToken()}` },
     })
@@ -173,7 +173,7 @@ const approveUser = async (id) => {
 
 const rejectUser = async (id) => {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/users/${id}/reject`, {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/users/${id}/reject`, {
       method: 'PATCH',
       headers: {
         Authorization: `Bearer ${getToken()}`,
