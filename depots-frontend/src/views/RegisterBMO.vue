@@ -108,7 +108,7 @@ const handleRegister = async () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         full_name: fullName.value,
-        apc_id: apcId.value,
+        apc_id: parseInt(apcId.value),
         password: password.value,
         role: role.value,
       }),
