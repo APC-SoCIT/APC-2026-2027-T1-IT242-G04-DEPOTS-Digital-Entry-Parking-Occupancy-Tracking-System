@@ -18,6 +18,18 @@ This system is currently in the **design and partial prototype phase** (MSYADD1 
 
 ---
 
+## 🌐 Live Prototype (Deployed)
+
+| Service | URL | Status |
+|---------|-----|--------|
+| **Frontend (Vercel)** | https://depots-frontend.vercel.app | ✅ Live |
+| **Backend (Render)** | https://depots-backend.onrender.com | ✅ Live |
+| **Database (Supabase)** | Supabase PostgreSQL (cloud) | ✅ Connected |
+
+**⚠️ Note:** The free-tier backend spins down after 15 minutes of inactivity. The first request may take ~50 seconds to wake up.
+
+---
+
 ## 👥 Team – LostOnes
 
 | **Name** | **Role** |
@@ -27,7 +39,7 @@ This system is currently in the **design and partial prototype phase** (MSYADD1 
 | Mark Revin Barbon | Development Team |
 | Eduard Florence Serna | Development Team |
 
-**Adviser:** Sir Carl Dominique Bueno
+**Adviser:** Sir Carl Dominique Bueno  
 **Consultant:** Sir Joe Gene Quesada
 
 ---
@@ -39,8 +51,9 @@ This system is currently in the **design and partial prototype phase** (MSYADD1 
 | Frontend | Vue.js + Tailwind CSS |
 | Backend | Nest.js (JavaScript) |
 | Database | Supabase (PostgreSQL) |
+| Authentication | JWT + bcrypt |
 | Communication | REST API |
-| Hosting (Prototype) | Vercel |
+| Hosting (Prototype) | Vercel (Frontend) + Render (Backend) |
 | Hosting (Full Deployment) | APC Proxmox (reserved for finalized system) |
 | Version Control | GitHub |
 
@@ -71,6 +84,28 @@ APC-2026-2027-T1-IT242-G04-DEPOTS/
 │ ├── package.json
 │ ├── vite.config.js
 │ └── index.html
+├── depots-backend/
+│ ├── src/
+│ │ ├── auth/
+│ │ │ ├── dto/
+│ │ │ ├── guards/
+│ │ │ ├── strategies/
+│ │ │ ├── auth.controller.ts
+│ │ │ ├── auth.module.ts
+│ │ │ └── auth.service.ts
+│ │ ├── supabase/
+│ │ │ ├── supabase.module.ts
+│ │ │ └── supabase.service.ts
+│ │ ├── users/
+│ │ │ ├── dto/
+│ │ │ ├── users.controller.ts
+│ │ │ ├── users.module.ts
+│ │ │ └── users.service.ts
+│ │ ├── app.module.ts
+│ │ └── main.ts
+│ ├── package.json
+│ ├── tsconfig.json
+│ └── vercel.json
 ├── docs/
 │ ├── diagrams/
 │ ├── test-cases/
@@ -97,6 +132,30 @@ APC-2026-2027-T1-IT242-G04-DEPOTS/
 
 ---
 
+## 🔌 Backend API Endpoints
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| POST | `/api/auth/register` | Public | Submit registration request (status: pending) |
+| POST | `/api/auth/login` | Public | Login and receive JWT token |
+| GET | `/api/auth/me` | Authenticated | Get current user info |
+| GET | `/api/users/pending` | Head Admin | List pending registration requests |
+| GET | `/api/users/approved` | Head Admin | List approved users |
+| PATCH | `/api/users/:id/approve` | Head Admin | Approve a pending user |
+| PATCH | `/api/users/:id/reject` | Head Admin | Reject a pending user |
+
+---
+
+## 🔐 Test Credentials
+
+| Role | APC ID | Password |
+|------|--------|----------|
+| Head Admin | `99999` | `head123` |
+
+**New users** can register at: https://depots-frontend.vercel.app/register-bmo
+
+---
+
 ## 🚀 Getting Started
 
 ### Prerequisites
@@ -104,11 +163,11 @@ APC-2026-2027-T1-IT242-G04-DEPOTS/
 - npm or yarn
 - Git
 
-### Installation
+### Frontend Setup
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-org/APC-2026-2027-T1-IT242-G04-DEPOTS.git
+git clone https://github.com/APC-SoCIT/APC-2026-2027-T1-IT242-G04-DEPOTS-Digital-Entry-Parking-Occupancy-Tracking-System.git
 
 # 2. Go into the frontend folder
 cd depots-frontend
@@ -116,5 +175,61 @@ cd depots-frontend
 # 3. Install dependencies
 npm install
 
-# 4. Run the development server
+# 4. Create .env file
+echo "VITE_API_URL=https://depots-backend.onrender.com" > .env
+
+# 5. Run the development server
 npm run dev
+
+# 1. Go into the backend folder
+cd depots-backend
+
+# 2. Install dependencies
+npm install
+
+# 3. Create .env file with:
+#    SUPABASE_URL=...
+#    SUPABASE_PUBLISHABLE_KEY=...
+#    SUPABASE_SECRET_KEY=...
+#    JWT_SECRET=...
+#    JWT_EXPIRES_IN=7d
+#    PORT=3000
+
+# 4. Run the development server
+npm run start:dev
+
+# Frontend
+cd depots-frontend
+vercel --prod
+
+# Backend (redeploy from Render dashboard)
+# Or push to fork → Render auto-deploys
+
+
+
+---
+
+### 📌 WHAT'S NEW IN THIS README
+
+| Addition | Why |
+| :--- | :--- |
+| **Live Prototype URLs** | Panel can access the deployed app |
+| **Backend folder structure** | Shows the full stack in the repo |
+| **API Endpoints table** | Documents all available endpoints |
+| **Test credentials** | Head Admin login for testing |
+| **Frontend + Backend setup** | Both setup instructions |
+| **Deployment info** | How each layer is deployed |
+| **Backend in repo tree** | Reflects the current structure |
+
+---
+
+### 📌 HOW TO UPDATE
+
+```bash
+cd /workspaces/APC-2026-2027-T1-IT242-G04-DEPOTS-Digital-Entry-Parking-Occupancy-Tracking-System
+cat > README.md << 'EOF'
+[PASTE THE README CONTENT ABOVE]
+EOF
+git add README.md
+git commit -m "Update README with live links, backend, and API docs"
+git push origin main
