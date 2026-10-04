@@ -19,7 +19,6 @@ export class AuthService {
   async register(dto: RegisterDto) {
     const supabase = this.supabaseService.getClient();
 
-    // Check if APC ID already exists
     const { data: existing } = await supabase
       .from('users')
       .select('id')
@@ -30,22 +29,17 @@ export class AuthService {
       throw new BadRequestException('APC ID is already registered.');
     }
 
-    // Hash password
     const password_hash = await bcrypt.hash(dto.password, 10);
 
-    // Auto-approve students, faculty, staff
-    // Pending for guard and bmo_user
     const autoApproveRoles = ['student', 'faculty', 'staff'];
-    const status = autoApproveRoles.includes(dto.user_type)
-      ? 'approved'
-      : 'pending';
+    const status = autoApproveRoles.includes(dto.user_type) ? 'approved' : 'pending';
 
-    // Insert new user
     const { data, error } = await supabase
       .from('users')
       .insert({
         full_name: dto.full_name,
         apc_id: dto.apc_id,
+        email: dto.email || null,
         password_hash,
         user_type: dto.user_type,
         status: status,
@@ -54,14 +48,11 @@ export class AuthService {
       .select()
       .single();
 
-    if (error) {
-      throw new BadRequestException(error.message);
-    }
+    if (error) throw new BadRequestException(error.message);
 
-    const message =
-      status === 'approved'
-        ? 'Registration successful. You can now log in.'
-        : 'Registration submitted. Please wait for BMO Admin approval.';
+    const message = status === 'approved'
+      ? 'Registration successful. You can now log in.'
+      : 'Registration submitted. Please wait for BMO Admin approval.';
 
     return {
       message,
@@ -69,6 +60,7 @@ export class AuthService {
         id: data.id,
         full_name: data.full_name,
         apc_id: data.apc_id,
+        email: data.email,
         user_type: data.user_type,
         status: data.status,
       },
@@ -78,7 +70,6 @@ export class AuthService {
   async login(dto: LoginDto) {
     const supabase = this.supabaseService.getClient();
 
-    // Find user by APC ID
     const { data: user, error } = await supabase
       .from('users')
       .select('*')
@@ -89,7 +80,6 @@ export class AuthService {
       throw new UnauthorizedException('Invalid APC ID or password.');
     }
 
-    // Check password
     if (!user.password_hash) {
       throw new UnauthorizedException('Account has no password set.');
     }
@@ -99,11 +89,8 @@ export class AuthService {
       throw new UnauthorizedException('Invalid APC ID or password.');
     }
 
-    // Check status
     if (user.status === 'pending') {
-      throw new UnauthorizedException(
-        'Your account is pending approval by the BMO Admin.',
-      );
+      throw new UnauthorizedException('Your account is pending approval by the BMO Admin.');
     }
 
     if (user.status === 'rejected') {
@@ -116,7 +103,6 @@ export class AuthService {
       throw new UnauthorizedException('Account is not active.');
     }
 
-    // Generate JWT
     const payload = {
       sub: user.id,
       apc_id: user.apc_id,
@@ -132,6 +118,7 @@ export class AuthService {
         id: user.id,
         full_name: user.full_name,
         apc_id: user.apc_id,
+        email: user.email,
         user_type: user.user_type,
         status: user.status,
       },
@@ -147,10 +134,7 @@ export class AuthService {
       .eq('id', userId)
       .maybeSingle();
 
-    if (error || !user) {
-      throw new UnauthorizedException('User not found.');
-    }
-
+    if (error || !user) throw new UnauthorizedException('User not found.');
     return user;
   }
 }

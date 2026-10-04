@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, MinLength, IsIn } from 'class-validator';
+import { IsNotEmpty, IsString, MinLength, IsIn, IsOptional, IsEmail } from 'class-validator';
 
 export class RegisterDto {
   @IsString()
@@ -8,6 +8,10 @@ export class RegisterDto {
   @IsString()
   @IsNotEmpty()
   apc_id: string;
+
+  @IsEmail()
+  @IsOptional()
+  email?: string;
 
   @IsString()
   @MinLength(6, { message: 'Password must be at least 6 characters' })
