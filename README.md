@@ -36,8 +36,8 @@ This system is currently in the **design and prototype phase** (MSYADD1 AY 2026â
 |----------|----------|
 | John Patrick Cabigan | Project Leader / Product Owner |
 | Mark Benedict Ani | Scrum Master |
-| Mark Revin Barbon | Development Team |
-| Eduard Florence Serna | Development Team |
+| Mark Revin Barbon | Member Team |
+| Eduard Florence Serna | Member Team |
 
 **Adviser:** Sir Carl Dominique Bueno  
 **Consultant:** Sir Joe Gene Quesada
