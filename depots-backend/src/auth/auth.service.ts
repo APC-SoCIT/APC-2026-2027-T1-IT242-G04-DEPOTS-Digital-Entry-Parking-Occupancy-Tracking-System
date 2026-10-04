@@ -33,15 +33,23 @@ export class AuthService {
     // Hash password
     const password_hash = await bcrypt.hash(dto.password, 10);
 
-    // Insert new user with status = pending
+    // Auto-approve students, faculty, staff
+    // Pending for guard and bmo_user
+    const autoApproveRoles = ['student', 'faculty', 'staff'];
+    const status = autoApproveRoles.includes(dto.user_type)
+      ? 'approved'
+      : 'pending';
+
+    // Insert new user
     const { data, error } = await supabase
       .from('users')
       .insert({
         full_name: dto.full_name,
         apc_id: dto.apc_id,
         password_hash,
-        role: dto.role,
-        status: 'pending',
+        user_type: dto.user_type,
+        status: status,
+        approved_at: status === 'approved' ? new Date().toISOString() : null,
       })
       .select()
       .single();
@@ -50,13 +58,18 @@ export class AuthService {
       throw new BadRequestException(error.message);
     }
 
+    const message =
+      status === 'approved'
+        ? 'Registration successful. You can now log in.'
+        : 'Registration submitted. Please wait for BMO Admin approval.';
+
     return {
-      message: 'Registration submitted. Please wait for admin approval.',
+      message,
       user: {
         id: data.id,
         full_name: data.full_name,
         apc_id: data.apc_id,
-        role: data.role,
+        user_type: data.user_type,
         status: data.status,
       },
     };
@@ -77,6 +90,10 @@ export class AuthService {
     }
 
     // Check password
+    if (!user.password_hash) {
+      throw new UnauthorizedException('Account has no password set.');
+    }
+
     const passwordValid = await bcrypt.compare(dto.password, user.password_hash);
     if (!passwordValid) {
       throw new UnauthorizedException('Invalid APC ID or password.');
@@ -85,7 +102,7 @@ export class AuthService {
     // Check status
     if (user.status === 'pending') {
       throw new UnauthorizedException(
-        'Your account is pending approval by the Head Admin.',
+        'Your account is pending approval by the BMO Admin.',
       );
     }
 
@@ -103,7 +120,7 @@ export class AuthService {
     const payload = {
       sub: user.id,
       apc_id: user.apc_id,
-      role: user.role,
+      user_type: user.user_type,
     };
 
     const token = this.jwtService.sign(payload);
@@ -115,7 +132,7 @@ export class AuthService {
         id: user.id,
         full_name: user.full_name,
         apc_id: user.apc_id,
-        role: user.role,
+        user_type: user.user_type,
         status: user.status,
       },
     };
@@ -126,7 +143,7 @@ export class AuthService {
 
     const { data: user, error } = await supabase
       .from('users')
-      .select('id, full_name, apc_id, role, status, created_at')
+      .select('id, full_name, apc_id, email, user_type, status, created_at')
       .eq('id', userId)
       .maybeSingle();
 

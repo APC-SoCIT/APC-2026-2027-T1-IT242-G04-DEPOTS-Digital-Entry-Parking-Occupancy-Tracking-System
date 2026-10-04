@@ -1,9 +1,9 @@
-import { IsInt, IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsString } from 'class-validator';
 
 export class LoginDto {
-  @IsInt()
+  @IsString()
   @IsNotEmpty()
-  apc_id: number;
+  apc_id: string;
 
   @IsString()
   @IsNotEmpty()
