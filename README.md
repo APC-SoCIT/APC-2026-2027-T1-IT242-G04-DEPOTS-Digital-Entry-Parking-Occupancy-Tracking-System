@@ -11,10 +11,10 @@ DEPOTS replaces APC's current manual parking process — where guards check stic
 - **RFID cards** for fast, secure entry
 - **AI camera (YOLOv5)** for real-time occupancy detection
 - **LED indicators** (green = free, red = occupied) for driver guidance
-- **Web dashboards** for BMO Admin and Security Guard
+- **Web dashboards** for BMO Admin, BMO User, and Security Guard
 - **Digital records** replacing the manual logbook
 
-This system is currently in the **design and partial prototype phase** (MSYADD1 AY 2026–2027).
+This system is currently in the **design and prototype phase** (MSYADD1 AY 2026–2027).
 
 ---
 
@@ -48,7 +48,7 @@ This system is currently in the **design and partial prototype phase** (MSYADD1 
 
 | **Layer** | **Technology** |
 |-----------|----------------|
-| Frontend | Vue.js + Tailwind CSS |
+| Frontend | Vue.js 3 + Tailwind CSS + Vite |
 | Backend | Nest.js (JavaScript) |
 | Database | Supabase (PostgreSQL) |
 | Authentication | JWT + bcrypt |
@@ -60,59 +60,65 @@ This system is currently in the **design and partial prototype phase** (MSYADD1 
 ---
 
 ## 📁 Repository Structure
+
+```text
 APC-2026-2027-T1-IT242-G04-DEPOTS/
 ├── depots-frontend/
-│ ├── src/
-│ │ ├── assets/
-│ │ ├── components/
-│ │ ├── router/
-│ │ │ └── index.js
-│ │ ├── stores/
-│ │ ├── views/
-│ │ │ ├── Landing.vue
-│ │ │ ├── Login.vue
-│ │ │ ├── RegisterBMO.vue
-│ │ │ ├── Dashboard.vue
-│ │ │ ├── Registration.vue
-│ │ │ ├── Analytics.vue
-│ │ │ ├── GuardDisplay.vue
-│ │ │ ├── VisitorTablet.vue
-│ │ │ └── HeadDashboard.vue
-│ │ ├── App.vue
-│ │ ├── main.js
-│ │ └── style.css
-│ ├── package.json
-│ ├── vite.config.js
-│ └── index.html
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── components/
+│   │   ├── router/
+│   │   │   └── index.js
+│   │   ├── stores/
+│   │   ├── views/
+│   │   │   ├── Login.vue
+│   │   │   ├── Register.vue
+│   │   │   ├── Dashboard.vue
+│   │   │   ├── Registration.vue
+│   │   │   ├── BmoUserDashboard.vue
+│   │   │   ├── HeadDashboard.vue
+│   │   │   ├── GuardDisplay.vue
+│   │   │   ├── Analytics.vue
+│   │   │   └── VisitorTablet.vue
+│   │   ├── App.vue
+│   │   ├── main.js
+│   │   └── style.css
+│   ├── package.json
+│   ├── vite.config.js
+│   └── index.html
 ├── depots-backend/
-│ ├── src/
-│ │ ├── auth/
-│ │ │ ├── dto/
-│ │ │ ├── guards/
-│ │ │ ├── strategies/
-│ │ │ ├── auth.controller.ts
-│ │ │ ├── auth.module.ts
-│ │ │ └── auth.service.ts
-│ │ ├── supabase/
-│ │ │ ├── supabase.module.ts
-│ │ │ └── supabase.service.ts
-│ │ ├── users/
-│ │ │ ├── dto/
-│ │ │ ├── users.controller.ts
-│ │ │ ├── users.module.ts
-│ │ │ └── users.service.ts
-│ │ ├── app.module.ts
-│ │ └── main.ts
-│ ├── package.json
-│ ├── tsconfig.json
-│ └── vercel.json
+│   ├── src/
+│   │   ├── auth/
+│   │   │   ├── dto/
+│   │   │   ├── guards/
+│   │   │   ├── strategies/
+│   │   │   ├── auth.controller.ts
+│   │   │   ├── auth.module.ts
+│   │   │   └── auth.service.ts
+│   │   ├── supabase/
+│   │   │   ├── supabase.module.ts
+│   │   │   └── supabase.service.ts
+│   │   ├── users/
+│   │   │   ├── dto/
+│   │   │   ├── users.controller.ts
+│   │   │   ├── users.module.ts
+│   │   │   └── users.service.ts
+│   │   ├── vehicles/
+│   │   │   ├── dto/
+│   │   │   ├── vehicles.controller.ts
+│   │   │   ├── vehicles.module.ts
+│   │   │   └── vehicles.service.ts
+│   │   ├── app.module.ts
+│   │   └── main.ts
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── vercel.json
 ├── docs/
-│ ├── diagrams/
-│ ├── test-cases/
-│ └── research-paper/
+│   ├── diagrams/
+│   ├── test-cases/
+│   └── research-paper/
 └── README.md
-
-
+```
 
 ---
 
@@ -120,15 +126,15 @@ APC-2026-2027-T1-IT242-G04-DEPOTS/
 
 | **#** | **Screen** | **Route** | **Access** |
 |-------|------------|-----------|------------|
-| 1 | Landing Page | `/` | Public |
-| 2 | Login | `/login` | BMO Admin / Head Admin |
-| 3 | BMO Registration | `/register-bmo` | Public |
-| 4 | Admin Dashboard | `/dashboard` | BMO Admin |
-| 5 | Vehicle Registration | `/registration` | BMO Admin |
-| 6 | Analytics | `/analytics` | BMO Admin |
-| 7 | Guard Display | `/guard-display` | Public (no login) |
-| 8 | Visitor Tablet | `/visitor-tablet` | Public (no login) |
-| 9 | Head Admin Dashboard | `/head-dashboard` | BMO Head Admin |
+| 1 | Login | `/login` | Public |
+| 2 | Register (self-registration) | `/register` | Public |
+| 3 | User Dashboard | `/dashboard` | Student / Faculty / Staff |
+| 4 | Vehicle Registration | `/registration` | Student / Faculty / Staff |
+| 5 | BMO User Dashboard | `/bmo-user-dashboard` | BMO User |
+| 6 | BMO Admin Dashboard | `/bmo-admin-dashboard` | BMO Admin |
+| 7 | Guard Display | `/guard-display` | Security Guard |
+| 8 | Analytics | `/analytics` | BMO User |
+| 9 | Visitor Tablet | `/visitor-tablet` | Security Guard |
 
 ---
 
@@ -136,13 +142,18 @@ APC-2026-2027-T1-IT242-G04-DEPOTS/
 
 | Method | Endpoint | Access | Description |
 |--------|----------|--------|-------------|
-| POST | `/api/auth/register` | Public | Submit registration request (status: pending) |
+| POST | `/api/auth/register` | Public | Self-registration |
 | POST | `/api/auth/login` | Public | Login and receive JWT token |
 | GET | `/api/auth/me` | Authenticated | Get current user info |
-| GET | `/api/users/pending` | Head Admin | List pending registration requests |
-| GET | `/api/users/approved` | Head Admin | List approved users |
-| PATCH | `/api/users/:id/approve` | Head Admin | Approve a pending user |
-| PATCH | `/api/users/:id/reject` | Head Admin | Reject a pending user |
+| GET | `/api/users/pending` | BMO Admin | List pending BMO User + Guard accounts |
+| GET | `/api/users/approved` | BMO Admin | List approved BMO User + Guard accounts |
+| PATCH | `/api/users/:id/approve` | BMO Admin | Approve a pending account |
+| PATCH | `/api/users/:id/reject` | BMO Admin | Reject a pending account |
+| POST | `/api/vehicles/register` | Student/Faculty/Staff | Submit vehicle registration |
+| GET | `/api/vehicles/my-vehicles` | Student/Faculty/Staff | View own vehicles |
+| GET | `/api/vehicles/pending` | BMO User | View pending vehicle registrations |
+| PATCH | `/api/vehicles/:id/approve` | BMO User | Approve a vehicle |
+| PATCH | `/api/vehicles/:id/reject` | BMO User | Reject a vehicle |
 
 ---
 
@@ -150,9 +161,11 @@ APC-2026-2027-T1-IT242-G04-DEPOTS/
 
 | Role | APC ID | Password |
 |------|--------|----------|
-| Head Admin | `99999` | `head123` |
+| BMO Admin | `APC-00001` | `admin123` |
+| BMO User | `APC-BMO-001` | `test123` |
+| Student | `APC-2024-001` | `test123` |
 
-**New users** can register at: https://depots-frontend.vercel.app/register-bmo
+**New users** can register at: https://depots-frontend.vercel.app/#/register
 
 ---
 
@@ -166,70 +179,61 @@ APC-2026-2027-T1-IT242-G04-DEPOTS/
 ### Frontend Setup
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/APC-SoCIT/APC-2026-2027-T1-IT242-G04-DEPOTS-Digital-Entry-Parking-Occupancy-Tracking-System.git
-
-# 2. Go into the frontend folder
 cd depots-frontend
-
-# 3. Install dependencies
 npm install
-
-# 4. Create .env file
 echo "VITE_API_URL=https://depots-backend.onrender.com" > .env
-
-# 5. Run the development server
 npm run dev
+```
 
-# 1. Go into the backend folder
+### Backend Setup
+
+```bash
 cd depots-backend
-
-# 2. Install dependencies
 npm install
-
-# 3. Create .env file with:
+# Create .env file with:
 #    SUPABASE_URL=...
 #    SUPABASE_PUBLISHABLE_KEY=...
 #    SUPABASE_SECRET_KEY=...
 #    JWT_SECRET=...
 #    JWT_EXPIRES_IN=7d
 #    PORT=3000
-
-# 4. Run the development server
 npm run start:dev
+```
 
+---
+
+## 📦 Deployment
+
+| Component | Platform | Auto-Deploy |
+|-----------|----------|-------------|
+| Frontend | Vercel | Manual (`vercel --prod`) |
+| Backend | Render | Manual (via dashboard) |
+| Database | Supabase | N/A |
+
+**To redeploy:**
+
+```bash
 # Frontend
 cd depots-frontend
 vercel --prod
 
-# Backend (redeploy from Render dashboard)
-# Or push to fork → Render auto-deploys
-
-
-
----
-
-### 📌 WHAT'S NEW IN THIS README
-
-| Addition | Why |
-| :--- | :--- |
-| **Live Prototype URLs** | Panel can access the deployed app |
-| **Backend folder structure** | Shows the full stack in the repo |
-| **API Endpoints table** | Documents all available endpoints |
-| **Test credentials** | Head Admin login for testing |
-| **Frontend + Backend setup** | Both setup instructions |
-| **Deployment info** | How each layer is deployed |
-| **Backend in repo tree** | Reflects the current structure |
+# Backend
+# Go to Render dashboard → Manual Deploy → Deploy latest commit
+```
 
 ---
 
-### 📌 HOW TO UPDATE
+## 📝 License
 
-```bash
-cd /workspaces/APC-2026-2027-T1-IT242-G04-DEPOTS-Digital-Entry-Parking-Occupancy-Tracking-System
-cat > README.md << 'EOF'
-[PASTE THE README CONTENT ABOVE]
-EOF
-git add README.md
-git commit -m "Update README with live links, backend, and API docs"
-git push origin main
+This project is developed for academic purposes at Asia Pacific College (APC).
+
+---
+
+## 📞 Contact
+
+For questions or concerns, contact the LostOnes team:
+- John Patrick Cabigan (Project Leader)
+- Mark Benedict Ani (Scrum Master)
+- Mark Revin Barbon (Member Team)
+- Eduard Florence Serna (Member Team)
