@@ -5,116 +5,156 @@
     <header class="bg-[#1a3b5c] text-white py-4 px-6 shadow-md flex justify-between items-center">
       <div>
         <h1 class="text-2xl font-bold">DEPOTS</h1>
-        <p class="text-xs text-slate-300">Admin Dashboard</p>
+        <p class="text-xs text-slate-300">User Dashboard</p>
       </div>
       <div class="flex items-center gap-4">
-        <span class="text-sm">{{ currentUser.fullName || 'BMO Administrator' }}</span>
-        <router-link to="/registration" class="text-sm hover:underline">Registration</router-link>
-        <router-link to="/analytics" class="text-sm hover:underline">Analytics</router-link>
-        <router-link to="/" class="text-sm bg-white text-[#1a3b5c] px-3 py-1 rounded hover:bg-slate-200 transition">
+        <span class="text-sm">Welcome, {{ currentUser.full_name || 'User' }}!</span>
+        <button @click="handleLogout" class="text-sm bg-white text-[#1a3b5c] px-3 py-1 rounded hover:bg-slate-200 transition">
           Logout
-        </router-link>
+        </button>
       </div>
     </header>
 
-    <!-- Main -->
     <main class="flex-1 p-6">
 
-      <!-- Full Alert -->
-      <div v-if="isFull" class="bg-red-600 text-white text-center py-3 rounded-lg mb-4 font-semibold">
-        PARKING FULL – No available slots
-      </div>
-
-      <!-- Metrics -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-lg shadow p-4">
-          <p class="text-sm text-gray-500">Total Slots</p>
-          <p class="text-3xl font-bold text-[#1a3b5c]">{{ totalSlots }}</p>
-        </div>
-        <div class="bg-white rounded-lg shadow p-4">
-          <p class="text-sm text-gray-500">Available Slots</p>
-          <p class="text-3xl font-bold text-green-600">{{ availableSlots }}</p>
-        </div>
-        <div class="bg-white rounded-lg shadow p-4">
-          <p class="text-sm text-gray-500">Daily Entries</p>
-          <p class="text-3xl font-bold text-[#1a3b5c]">{{ dailyEntries }}</p>
-        </div>
-        <div class="bg-white rounded-lg shadow p-4">
-          <p class="text-sm text-gray-500">Avg. Entry Time</p>
-          <p class="text-3xl font-bold text-[#1a3b5c]">1.8s</p>
+      <!-- User Info Card -->
+      <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <h2 class="text-lg font-semibold text-[#1a3b5c] mb-3">My Information</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div>
+            <p class="text-gray-500">Full Name</p>
+            <p class="font-medium">{{ currentUser.full_name || '-' }}</p>
+          </div>
+          <div>
+            <p class="text-gray-500">APC ID</p>
+            <p class="font-medium">{{ currentUser.apc_id || '-' }}</p>
+          </div>
+          <div>
+            <p class="text-gray-500">Role</p>
+            <p class="font-medium capitalize">{{ currentUser.user_type || '-' }}</p>
+          </div>
         </div>
       </div>
 
-      <!-- Slot Map + Recent Entries -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+      <!-- My Vehicles -->
+      <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-lg font-semibold text-[#1a3b5c]">My Vehicles</h2>
+          <button
+            @click="showVehicleForm = !showVehicleForm"
+            class="bg-[#1a3b5c] text-white text-sm px-4 py-2 rounded hover:bg-[#15304a] transition"
+          >
+            {{ showVehicleForm ? 'Cancel' : '+ Register New Vehicle' }}
+          </button>
+        </div>
 
-        <!-- Slot Map -->
-        <div class="lg:col-span-2 bg-white rounded-lg shadow p-4">
-          <h2 class="text-lg font-semibold text-[#1a3b5c] mb-3">Live Slot Map – Basement 1</h2>
-          <div class="grid grid-cols-10 gap-2">
-            <div
-              v-for="slot in slots"
-              :key="slot.id"
-              :class="{
-                'bg-green-500': slot.status === 'free',
-                'bg-red-500': slot.status === 'occupied',
-                'bg-gray-400': slot.status === 'unknown',
-              }"
-              class="h-10 rounded flex items-center justify-center text-white text-xs font-bold"
-            >
-              {{ slot.id }}
+        <!-- Vehicle Registration Form -->
+        <div v-if="showVehicleForm" class="border border-gray-200 rounded-lg p-4 mb-4 bg-slate-50">
+          <h3 class="font-medium text-[#1a3b5c] mb-3">Register a New Vehicle</h3>
+          <form @submit.prevent="handleRegisterVehicle" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Plate Number *</label>
+              <input v-model="vehicleForm.plate_number" type="text" placeholder="ABC 1234" required
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
             </div>
-          </div>
-          <div class="flex gap-4 mt-4 text-sm">
-            <span class="flex items-center gap-1">
-              <span class="w-4 h-4 bg-green-500 rounded"></span> Free
-            </span>
-            <span class="flex items-center gap-1">
-              <span class="w-4 h-4 bg-red-500 rounded"></span> Occupied
-            </span>
-            <span class="flex items-center gap-1">
-              <span class="w-4 h-4 bg-gray-400 rounded"></span> Unknown
-            </span>
-          </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle Type *</label>
+              <select v-model="vehicleForm.vehicle_type" required
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]">
+                <option value="car">Car</option>
+                <option value="motorcycle">Motorcycle</option>
+                <option value="bike">Bike</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">OR/CR Number</label>
+              <input v-model="vehicleForm.or_cr_number" type="text" placeholder="OR-12345"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">School Year</label>
+              <input v-model="vehicleForm.school_year" type="text" placeholder="2026-2027"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+            </div>
+            <div class="md:col-span-2">
+              <button type="submit" :disabled="vehicleLoading"
+                class="w-full bg-[#1a3b5c] text-white font-semibold py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50">
+                {{ vehicleLoading ? 'Submitting...' : 'Submit Vehicle Registration' }}
+              </button>
+              <p v-if="vehicleError" class="text-red-500 text-sm mt-2 text-center">{{ vehicleError }}</p>
+              <p v-if="vehicleSuccess" class="text-green-600 text-sm mt-2 text-center">{{ vehicleSuccess }}</p>
+            </div>
+          </form>
         </div>
 
-        <!-- Recent Entries -->
-        <div class="bg-white rounded-lg shadow p-4">
-          <h2 class="text-lg font-semibold text-[#1a3b5c] mb-3">Recent Entries</h2>
-          <ul class="divide-y divide-gray-200">
-            <li v-for="entry in recentEntries" :key="entry.time" class="py-2 text-sm">
-              <p class="font-medium">{{ entry.name }} <span class="text-gray-500 text-xs">({{ entry.role }})</span></p>
-              <p class="text-gray-500 text-xs">{{ entry.time }} – {{ entry.plate }}</p>
-            </li>
-          </ul>
+        <!-- Vehicle List -->
+        <div v-if="vehicles.length === 0" class="text-gray-500 text-sm py-4 text-center">
+          No vehicles registered yet.
         </div>
+        <table v-else class="w-full text-sm">
+          <thead class="bg-slate-100 text-[#1a3b5c]">
+            <tr>
+              <th class="text-left px-3 py-2">Plate Number</th>
+              <th class="text-left px-3 py-2">Type</th>
+              <th class="text-left px-3 py-2">Status</th>
+              <th class="text-left px-3 py-2">Submitted</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="v in vehicles" :key="v.id" class="border-b">
+              <td class="px-3 py-2 font-medium">{{ v.plate_number }}</td>
+              <td class="px-3 py-2 capitalize">{{ v.vehicle_type }}</td>
+              <td class="px-3 py-2">
+                <span :class="{
+                  'text-yellow-600': v.status === 'pending',
+                  'text-green-600': v.status === 'approved',
+                  'text-red-600': v.status === 'rejected',
+                }" class="font-medium capitalize">{{ v.status }}</span>
+              </td>
+              <td class="px-3 py-2 text-gray-500 text-xs">{{ formatDate(v.created_at) }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
-      <!-- Charts -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Available Slots -->
+      <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-lg font-semibold text-[#1a3b5c] mb-4">Available Slots</h2>
 
-        <!-- Peak Hours -->
-        <div class="bg-white rounded-lg shadow p-4">
-          <h2 class="text-lg font-semibold text-[#1a3b5c] mb-3">Peak Hours</h2>
-          <div class="flex items-end gap-2 h-40">
-            <div v-for="hour in peakHours" :key="hour.label" class="flex-1 flex flex-col items-center">
-              <div :style="{ height: hour.value + '%' }" class="w-full bg-[#1a3b5c] rounded-t"></div>
-              <p class="text-xs text-gray-500 mt-2">{{ hour.label }}</p>
-            </div>
+        <div class="grid grid-cols-3 gap-4 mb-4">
+          <div class="bg-slate-50 rounded-lg p-3 text-center">
+            <p class="text-xs text-gray-500">Total</p>
+            <p class="text-2xl font-bold text-[#1a3b5c]">{{ totalSlots }}</p>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-3 text-center">
+            <p class="text-xs text-gray-500">Available</p>
+            <p class="text-2xl font-bold text-green-600">{{ availableSlots }}</p>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-3 text-center">
+            <p class="text-xs text-gray-500">Occupied</p>
+            <p class="text-2xl font-bold text-red-600">{{ occupiedSlots }}</p>
           </div>
         </div>
 
-        <!-- User Type Breakdown -->
-        <div class="bg-white rounded-lg shadow p-4">
-          <h2 class="text-lg font-semibold text-[#1a3b5c] mb-3">User Type Breakdown</h2>
-          <ul class="space-y-2 text-sm">
-            <li v-for="user in userBreakdown" :key="user.label" class="flex justify-between">
-              <span>{{ user.label }}</span>
-              <span class="font-medium">{{ user.value }}%</span>
-            </li>
-          </ul>
+        <div class="grid grid-cols-10 gap-2">
+          <div
+            v-for="slot in slots"
+            :key="slot.id"
+            :class="{
+              'bg-green-500': slot.status === 'free',
+              'bg-red-500': slot.status === 'occupied',
+              'bg-gray-400': slot.status === 'unknown',
+            }"
+            class="h-10 rounded flex items-center justify-center text-white text-xs font-bold"
+          >
+            {{ slot.id }}
+          </div>
         </div>
-
+        <div class="flex gap-4 mt-4 text-sm">
+          <span class="flex items-center gap-1"><span class="w-4 h-4 bg-green-500 rounded"></span> Free</span>
+          <span class="flex items-center gap-1"><span class="w-4 h-4 bg-red-500 rounded"></span> Occupied</span>
+          <span class="flex items-center gap-1"><span class="w-4 h-4 bg-gray-400 rounded"></span> Unknown</span>
+        </div>
       </div>
 
     </main>
@@ -123,9 +163,23 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 
+const router = useRouter()
 const currentUser = ref({})
+const vehicles = ref([])
+const showVehicleForm = ref(false)
+const vehicleForm = ref({
+  plate_number: '',
+  vehicle_type: 'car',
+  or_cr_number: '',
+  school_year: '',
+})
+const vehicleError = ref('')
+const vehicleSuccess = ref('')
+const vehicleLoading = ref(false)
 
+// Mock slot data (will connect to backend later)
 const slots = ref(
   Array.from({ length: 50 }, (_, i) => ({
     id: i + 1,
@@ -135,38 +189,78 @@ const slots = ref(
 
 const totalSlots = computed(() => slots.value.length)
 const availableSlots = computed(() => slots.value.filter(s => s.status === 'free').length)
-const isFull = computed(() => availableSlots.value === 0)
-const dailyEntries = 318
+const occupiedSlots = computed(() => slots.value.filter(s => s.status === 'occupied').length)
 
-const recentEntries = [
-  { time: '08:41', name: 'M. Santos', role: 'Faculty', plate: 'NBY 2214' },
-  { time: '08:39', name: 'R. Dizon', role: 'Student', plate: 'ABK 8890' },
-  { time: '08:36', name: 'L. Torres', role: 'Staff', plate: 'NDL 1123' },
-  { time: '08:33', name: 'K. Ramos', role: 'Student', plate: 'GJT 4402' },
-  { time: '08:29', name: 'A. Reyes', role: 'Faculty', plate: 'SAB 7761' },
-]
+const getToken = () => localStorage.getItem('depots_token')
 
-const peakHours = [
-  { label: '7am', value: 40 },
-  { label: '8am', value: 90 },
-  { label: '9am', value: 70 },
-  { label: '10am', value: 55 },
-  { label: '11am', value: 35 },
-  { label: '12pm', value: 25 },
-  { label: '1pm', value: 60 },
-]
+const fetchVehicles = async () => {
+  try {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vehicles/my-vehicles`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    })
+    if (res.ok) {
+      vehicles.value = await res.json()
+    }
+  } catch (err) {
+    console.error('Failed to fetch vehicles:', err)
+  }
+}
 
-const userBreakdown = [
-  { label: 'Faculty', value: 45 },
-  { label: 'Student', value: 30 },
-  { label: 'Visitor', value: 17 },
-  { label: 'Other', value: 8 },
-]
+const handleRegisterVehicle = async () => {
+  vehicleError.value = ''
+  vehicleSuccess.value = ''
+
+  if (!vehicleForm.value.plate_number) {
+    vehicleError.value = 'Plate number is required.'
+    return
+  }
+
+  vehicleLoading.value = true
+
+  try {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vehicles/register`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getToken()}`,
+      },
+      body: JSON.stringify(vehicleForm.value),
+    })
+
+    const data = await res.json()
+
+    if (!res.ok) {
+      vehicleError.value = data.message || 'Registration failed.'
+      return
+    }
+
+    vehicleSuccess.value = data.message
+    vehicleForm.value = { plate_number: '', vehicle_type: 'car', or_cr_number: '', school_year: '' }
+    showVehicleForm.value = false
+    await fetchVehicles()
+  } catch (err) {
+    vehicleError.value = 'Server error. Please try again.'
+  } finally {
+    vehicleLoading.value = false
+  }
+}
+
+const handleLogout = () => {
+  localStorage.removeItem('depots_token')
+  localStorage.removeItem('depots_user')
+  router.push('/login')
+}
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return '-'
+  return new Date(dateStr).toLocaleDateString()
+}
 
 onMounted(() => {
-  const stored = localStorage.getItem('depots_current_user')
+  const stored = localStorage.getItem('depots_user')
   if (stored) {
     currentUser.value = JSON.parse(stored)
   }
+  fetchVehicles()
 })
 </script>

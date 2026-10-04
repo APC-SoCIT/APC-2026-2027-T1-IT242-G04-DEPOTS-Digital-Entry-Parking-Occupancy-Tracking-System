@@ -7,7 +7,7 @@ export default defineConfig({
     vue(),
     tailwindcss(),
   ],
-  base: '/',
+  base: './',
   build: {
     outDir: 'dist',
     assetsDir: 'assets',

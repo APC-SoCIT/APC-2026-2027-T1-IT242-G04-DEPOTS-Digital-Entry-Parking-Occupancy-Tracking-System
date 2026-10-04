@@ -1,6 +1,9 @@
 <template>
-  <router-view />
+  <div>
+    <router-view />
+  </div>
 </template>
 
-<script setup>
+<script>
+export default { name: 'App' }
 </script>

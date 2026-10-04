@@ -11,8 +11,8 @@ export class HeadAdminGuard implements CanActivate {
     const request = context.switchToHttp().getRequest();
     const user = request.user;
 
-    if (!user || user.role !== 'head') {
-      throw new ForbiddenException('Only Head Admin can perform this action.');
+    if (!user || user.user_type !== 'bmo_admin') {
+      throw new ForbiddenException('Only BMO Admin can perform this action.');
     }
 
     return true;
