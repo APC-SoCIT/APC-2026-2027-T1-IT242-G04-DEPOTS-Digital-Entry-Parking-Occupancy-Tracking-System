@@ -31,7 +31,7 @@
           </div>
           <div>
             <p class="text-gray-500">Role</p>
-            <p class="font-medium capitalize">{{ currentUser.user_type || '-' }}</p>
+            <p class="font-medium capitalize">{{ formatRole(currentUser.user_type) }}</p>
           </div>
         </div>
       </div>
@@ -41,7 +41,7 @@
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-lg font-semibold text-[#1a3b5c]">My Vehicles</h2>
           <button
-            @click="showVehicleForm = !showVehicleForm"
+            @click="toggleVehicleForm"
             class="bg-[#1a3b5c] text-white text-sm px-4 py-2 rounded hover:bg-[#15304a] transition"
           >
             {{ showVehicleForm ? 'Cancel' : '+ Register New Vehicle' }}
@@ -63,7 +63,6 @@
                 class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]">
                 <option value="car">Car</option>
                 <option value="motorcycle">Motorcycle</option>
-                <option value="bike">Bike</option>
               </select>
             </div>
             <div>
@@ -75,6 +74,17 @@
               <label class="block text-sm font-medium text-gray-700 mb-1">School Year</label>
               <input v-model="vehicleForm.school_year" type="text" placeholder="2026-2027"
                 class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">Upload OR/CR Document *</label>
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                @change="handleFileUpload"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:bg-[#1a3b5c] file:text-white file:text-xs file:cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+              />
+              <p class="text-xs text-gray-500 mt-1">Accepted: PDF, JPG, PNG · Max 10MB</p>
+              <p v-if="orCrFile" class="text-xs text-green-600 mt-1">Selected: {{ orCrFile.name }}</p>
             </div>
             <div class="md:col-span-2">
               <button type="submit" :disabled="vehicleLoading"
@@ -175,6 +185,7 @@ const vehicleForm = ref({
   or_cr_number: '',
   school_year: '',
 })
+const orCrFile = ref(null)
 const vehicleError = ref('')
 const vehicleSuccess = ref('')
 const vehicleLoading = ref(false)
@@ -206,6 +217,50 @@ const fetchVehicles = async () => {
   }
 }
 
+const toggleVehicleForm = () => {
+  showVehicleForm.value = !showVehicleForm.value
+  if (!showVehicleForm.value) {
+    resetForm()
+  }
+}
+
+const resetForm = () => {
+  vehicleForm.value = {
+    plate_number: '',
+    vehicle_type: 'car',
+    or_cr_number: '',
+    school_year: '',
+  }
+  orCrFile.value = null
+  vehicleError.value = ''
+  vehicleSuccess.value = ''
+}
+
+const handleFileUpload = (event) => {
+  const file = event.target.files[0]
+  if (!file) return
+
+  const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png']
+  const maxSize = 10 * 1024 * 1024 // 10MB
+
+  if (!allowedTypes.includes(file.type)) {
+    vehicleError.value = 'Invalid file type. Only PDF, JPG, and PNG are allowed.'
+    orCrFile.value = null
+    event.target.value = ''
+    return
+  }
+
+  if (file.size > maxSize) {
+    vehicleError.value = 'File size exceeds 10MB limit.'
+    orCrFile.value = null
+    event.target.value = ''
+    return
+  }
+
+  vehicleError.value = ''
+  orCrFile.value = file
+}
+
 const handleRegisterVehicle = async () => {
   vehicleError.value = ''
   vehicleSuccess.value = ''
@@ -215,16 +270,27 @@ const handleRegisterVehicle = async () => {
     return
   }
 
+  if (!orCrFile.value) {
+    vehicleError.value = 'Please upload the OR/CR document.'
+    return
+  }
+
   vehicleLoading.value = true
 
   try {
+    const formData = new FormData()
+    formData.append('plate_number', vehicleForm.value.plate_number)
+    formData.append('vehicle_type', vehicleForm.value.vehicle_type)
+    formData.append('or_cr_number', vehicleForm.value.or_cr_number || '')
+    formData.append('school_year', vehicleForm.value.school_year || '')
+    formData.append('or_cr_file', orCrFile.value)
+
     const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vehicles/register`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
         Authorization: `Bearer ${getToken()}`,
       },
-      body: JSON.stringify(vehicleForm.value),
+      body: formData,
     })
 
     const data = await res.json()
@@ -235,7 +301,7 @@ const handleRegisterVehicle = async () => {
     }
 
     vehicleSuccess.value = data.message
-    vehicleForm.value = { plate_number: '', vehicle_type: 'car', or_cr_number: '', school_year: '' }
+    resetForm()
     showVehicleForm.value = false
     await fetchVehicles()
   } catch (err) {
@@ -254,6 +320,13 @@ const handleLogout = () => {
 const formatDate = (dateStr) => {
   if (!dateStr) return '-'
   return new Date(dateStr).toLocaleDateString()
+}
+
+const formatRole = (type) => {
+  if (!type) return '-'
+  if (type === 'bmo_user') return 'BMO User'
+  if (type === 'guard') return 'Security Guard'
+  return type.charAt(0).toUpperCase() + type.slice(1)
 }
 
 onMounted(() => {

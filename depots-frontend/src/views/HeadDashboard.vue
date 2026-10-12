@@ -68,7 +68,7 @@
 
         <!-- Tab 1: Pending Requests -->
         <div v-if="activeTab === 'pending'">
-          <h2 class="text-lg font-bold text-[#1a3b5c] mb-4">Pending BMO User & Guard Requests</h2>
+          <h2 class="text-lg font-bold text-[#1a3b5c] mb-4">Pending Account Requests</h2>
 
           <p v-if="pendingUsers.length === 0" class="text-gray-500 text-sm py-4 text-center">
             No pending requests at the moment.
@@ -79,24 +79,51 @@
               <tr>
                 <th class="text-left px-3 py-2">Full Name</th>
                 <th class="text-left px-3 py-2">APC ID</th>
-                <th class="text-left px-3 py-2">Role</th>
+                <th class="text-left px-3 py-2">APC ID File</th>
                 <th class="text-left px-3 py-2">Submitted</th>
-                <th class="text-left px-3 py-2">Actions</th>
+                <th class="text-left px-3 py-2">Assign Role & Action</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="u in pendingUsers" :key="u.id" class="border-b">
                 <td class="px-3 py-2 font-medium">{{ u.full_name }}</td>
                 <td class="px-3 py-2">{{ u.apc_id }}</td>
-                <td class="px-3 py-2 capitalize">{{ formatRole(u.user_type) }}</td>
+                <td class="px-3 py-2">
+                  <a
+                    v-if="u.id_url"
+                    :href="u.id_url"
+                    target="_blank"
+                    class="text-blue-600 text-xs underline hover:text-blue-800"
+                  >
+                    View APC ID
+                  </a>
+                  <span v-else class="text-gray-400 text-xs">No file</span>
+                </td>
                 <td class="px-3 py-2 text-xs text-gray-500">{{ formatDate(u.created_at) }}</td>
-                <td class="px-3 py-2 flex gap-2">
-                  <button @click="approveUser(u.id)" class="bg-green-500 text-white px-3 py-1 rounded text-xs hover:bg-green-600">
-                    Approve
-                  </button>
-                  <button @click="rejectUser(u.id)" class="bg-red-500 text-white px-3 py-1 rounded text-xs hover:bg-red-600">
-                    Reject
-                  </button>
+                <td class="px-3 py-2">
+                  <div class="flex gap-2 items-center">
+                    <select
+                      v-model="selectedRoles[u.id]"
+                      class="border border-gray-300 rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-[#1a3b5c]"
+                    >
+                      <option value="" disabled>Select role</option>
+                      <option value="student">Student</option>
+                      <option value="faculty">Faculty</option>
+                      <option value="staff">Staff</option>
+                      <option value="guard">Security Guard</option>
+                      <option value="bmo_user">BMO User</option>
+                    </select>
+                    <button
+                      @click="approveUser(u.id)"
+                      :disabled="!selectedRoles[u.id]"
+                      class="bg-green-500 text-white px-3 py-1 rounded text-xs hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Approve
+                    </button>
+                    <button @click="rejectUser(u.id)" class="bg-red-500 text-white px-3 py-1 rounded text-xs hover:bg-red-600">
+                      Reject
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -105,7 +132,7 @@
 
         <!-- Tab 2: Approved Users -->
         <div v-if="activeTab === 'approved'">
-          <h2 class="text-lg font-bold text-[#1a3b5c] mb-4">Approved BMO Users & Guards</h2>
+          <h2 class="text-lg font-bold text-[#1a3b5c] mb-4">Approved Accounts</h2>
 
           <p v-if="approvedUsers.length === 0" class="text-gray-500 text-sm py-4 text-center">
             No approved accounts yet.
@@ -154,6 +181,7 @@ const pendingUsers = ref([])
 const approvedUsers = ref([])
 const activeTab = ref('pending')
 const toast = ref('')
+const selectedRoles = ref({})
 
 const totalBmoUsers = computed(() =>
   approvedUsers.value.filter(u => u.user_type === 'bmo_user').length
@@ -192,15 +220,28 @@ const fetchApproved = async () => {
 }
 
 const approveUser = async (id) => {
+  const role = selectedRoles.value[id]
+  if (!role) {
+    showToast('Please select a role before approving.')
+    return
+  }
   try {
     const res = await fetch(`${import.meta.env.VITE_API_URL}/api/users/${id}/approve`, {
       method: 'PATCH',
-      headers: { Authorization: `Bearer ${getToken()}` },
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ role }),
     })
     if (res.ok) {
-      showToast('User approved successfully.')
+      showToast(`Account approved with role: ${formatRole(role)}.`)
+      delete selectedRoles.value[id]
       await fetchPending()
       await fetchApproved()
+    } else {
+      const data = await res.json()
+      showToast(data.message || 'Failed to approve user.')
     }
   } catch (err) {
     showToast('Failed to approve user.')
@@ -218,7 +259,7 @@ const rejectUser = async (id) => {
       body: JSON.stringify({ reason: 'Rejected by BMO Admin' }),
     })
     if (res.ok) {
-      showToast('User rejected.')
+      showToast('Account rejected.')
       await fetchPending()
     }
   } catch (err) {
@@ -233,9 +274,10 @@ const handleLogout = () => {
 }
 
 const formatRole = (type) => {
+  if (!type) return '—'
   if (type === 'bmo_user') return 'BMO User'
   if (type === 'guard') return 'Security Guard'
-  return type
+  return type.charAt(0).toUpperCase() + type.slice(1)
 }
 
 const formatDate = (dateStr) => {

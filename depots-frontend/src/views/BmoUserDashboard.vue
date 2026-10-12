@@ -8,6 +8,12 @@
         <p class="text-xs text-slate-300">BMO User Dashboard</p>
       </div>
       <div class="flex items-center gap-4">
+        <button
+          @click="showLogbookModal = true"
+          class="text-sm bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 transition"
+        >
+          Generate Logbook
+        </button>
         <span class="text-sm">Welcome, {{ currentUser.full_name || 'BMO User' }}!</span>
         <button @click="handleLogout" class="text-sm bg-white text-[#1a3b5c] px-3 py-1 rounded hover:bg-slate-200 transition">
           Logout
@@ -52,6 +58,7 @@
               <th class="text-left px-3 py-2">APC ID</th>
               <th class="text-left px-3 py-2">Plate</th>
               <th class="text-left px-3 py-2">Type</th>
+              <th class="text-left px-3 py-2">OR/CR Document</th>
               <th class="text-left px-3 py-2">Submitted</th>
               <th class="text-left px-3 py-2">Actions</th>
             </tr>
@@ -62,6 +69,17 @@
               <td class="px-3 py-2">{{ v.user?.apc_id || '-' }}</td>
               <td class="px-3 py-2 font-medium">{{ v.plate_number }}</td>
               <td class="px-3 py-2 capitalize">{{ v.vehicle_type }}</td>
+              <td class="px-3 py-2">
+                <a
+                  v-if="v.or_cr_url"
+                  :href="v.or_cr_url"
+                  target="_blank"
+                  class="text-blue-600 text-xs underline hover:text-blue-800"
+                >
+                  View OR/CR
+                </a>
+                <span v-else class="text-gray-400 text-xs">No file</span>
+              </td>
               <td class="px-3 py-2 text-xs text-gray-500">{{ formatDate(v.created_at) }}</td>
               <td class="px-3 py-2 flex gap-2">
                 <button @click="approveVehicle(v.id)" class="bg-green-500 text-white px-3 py-1 rounded text-xs hover:bg-green-600">Approve</button>
@@ -139,6 +157,67 @@
 
     </main>
 
+    <!-- Logbook Modal -->
+    <div v-if="showLogbookModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
+        <h2 class="text-xl font-bold text-[#1a3b5c] mb-4">Generate Printable Logbook</h2>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+            <input
+              v-model="logbookStartDate"
+              type="date"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+            <input
+              v-model="logbookEndDate"
+              type="date"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Format</label>
+            <div class="flex gap-4">
+              <label class="flex items-center gap-2 text-sm">
+                <input type="radio" value="pdf" v-model="logbookFormat" />
+                PDF
+              </label>
+              <label class="flex items-center gap-2 text-sm">
+                <input type="radio" value="csv" v-model="logbookFormat" />
+                CSV
+              </label>
+            </div>
+          </div>
+
+          <p v-if="logbookMessage" class="text-sm text-center" :class="logbookError ? 'text-red-500' : 'text-green-600'">
+            {{ logbookMessage }}
+          </p>
+        </div>
+
+        <div class="flex gap-3 mt-6">
+          <button
+            @click="showLogbookModal = false"
+            class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition"
+          >
+            Cancel
+          </button>
+          <button
+            @click="generateLogbook"
+            :disabled="logbookLoading"
+            class="flex-1 bg-[#1a3b5c] text-white py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50"
+          >
+            {{ logbookLoading ? 'Generating...' : 'Generate & Download' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast Notification -->
     <div v-if="toast" class="fixed bottom-6 right-6 bg-[#1a3b5c] text-white px-6 py-3 rounded-lg shadow-lg">
       {{ toast }}
@@ -154,6 +233,15 @@ const router = useRouter()
 const currentUser = ref({})
 const pendingVehicles = ref([])
 const toast = ref('')
+
+// Logbook modal state
+const showLogbookModal = ref(false)
+const logbookStartDate = ref('')
+const logbookEndDate = ref('')
+const logbookFormat = ref('pdf')
+const logbookLoading = ref(false)
+const logbookMessage = ref('')
+const logbookError = ref(false)
 
 const slots = ref(
   Array.from({ length: 50 }, (_, i) => ({
@@ -241,6 +329,69 @@ const rejectVehicle = async (id) => {
     }
   } catch (err) {
     showToast('Failed to reject vehicle.')
+  }
+}
+
+const generateLogbook = async () => {
+  logbookMessage.value = ''
+  logbookError.value = false
+
+  if (!logbookStartDate.value || !logbookEndDate.value) {
+    logbookError.value = true
+    logbookMessage.value = 'Please select both start and end dates.'
+    return
+  }
+
+  if (logbookStartDate.value > logbookEndDate.value) {
+    logbookError.value = true
+    logbookMessage.value = 'Start date must be before end date.'
+    return
+  }
+
+  logbookLoading.value = true
+
+  try {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/reports/logbook`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        start_date: logbookStartDate.value,
+        end_date: logbookEndDate.value,
+        format: logbookFormat.value,
+      }),
+    })
+
+    if (!res.ok) {
+      const err = await res.json()
+      logbookError.value = true
+      logbookMessage.value = err.message || 'Failed to generate logbook.'
+      return
+    }
+
+    // Download the file
+    const blob = await res.blob()
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `DEPOTS_Logbook_${logbookStartDate.value}_to_${logbookEndDate.value}.${logbookFormat.value}`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    window.URL.revokeObjectURL(url)
+
+    logbookMessage.value = 'Logbook generated and downloaded successfully.'
+    setTimeout(() => {
+      showLogbookModal.value = false
+      logbookMessage.value = ''
+    }, 2000)
+  } catch (err) {
+    logbookError.value = true
+    logbookMessage.value = 'Server error. Please try again.'
+  } finally {
+    logbookLoading.value = false
   }
 }
 
