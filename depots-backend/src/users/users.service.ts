@@ -9,44 +9,43 @@ import { SupabaseService } from '../supabase/supabase.service';
 export class UsersService {
   constructor(private supabaseService: SupabaseService) {}
 
-  // Pending accounts for BMO Admin (guard + bmo_user only)
+  // Pending accounts — all unassigned accounts (no user_type yet)
   async getPending() {
     const supabase = this.supabaseService.getClient();
 
     const { data, error } = await supabase
-      .from('users')
-      .select('id, full_name, apc_id, user_type, status, created_at')
+      .from('system_users')
+      .select('id, full_name, apc_id, email, user_type, status, id_url, created_at')
       .eq('status', 'pending')
-      .in('user_type', ['guard', 'bmo_user'])
       .order('created_at', { ascending: false });
 
     if (error) throw new BadRequestException(error.message);
     return data;
   }
 
-  // Approved accounts for BMO Admin (guard + bmo_user only)
+  // Approved accounts — all approved users
   async getApproved() {
     const supabase = this.supabaseService.getClient();
 
     const { data, error } = await supabase
-      .from('users')
-      .select('id, full_name, apc_id, user_type, status, approved_by, approved_at, created_at')
+      .from('system_users')
+      .select('id, full_name, apc_id, email, user_type, status, approved_by, approved_at, created_at')
       .eq('status', 'approved')
-      .in('user_type', ['guard', 'bmo_user'])
       .order('approved_at', { ascending: false });
 
     if (error) throw new BadRequestException(error.message);
     return data;
   }
 
-  // Approve a user (guard or bmo_user)
-  async approveUser(userId: string, adminId: string) {
+  // Approve a user AND assign their role
+  async approveUser(userId: string, adminId: string, role: string) {
     const supabase = this.supabaseService.getClient();
 
     const { data, error } = await supabase
-      .from('users')
+      .from('system_users')
       .update({
         status: 'approved',
+        user_type: role,
         approved_by: adminId,
         approved_at: new Date().toISOString(),
       })
@@ -58,7 +57,7 @@ export class UsersService {
     if (!data) throw new NotFoundException('User not found.');
 
     return {
-      message: 'User approved successfully.',
+      message: `User approved successfully with role: ${role}.`,
       user: data,
     };
   }
@@ -68,7 +67,7 @@ export class UsersService {
     const supabase = this.supabaseService.getClient();
 
     const { data, error } = await supabase
-      .from('users')
+      .from('system_users')
       .update({
         status: 'rejected',
         rejected_reason: reason || 'Rejected by admin',

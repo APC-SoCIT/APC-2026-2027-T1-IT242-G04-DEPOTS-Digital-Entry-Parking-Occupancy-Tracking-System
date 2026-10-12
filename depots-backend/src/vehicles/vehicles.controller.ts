@@ -7,9 +7,12 @@ import {
   Body,
   UseGuards,
   Req,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { VehiclesService } from './vehicles.service';
-import { RegisterVehicleDto } from './dto/register-vehicle.dto';
 import { RejectVehicleDto } from './dto/reject-vehicle.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { BmoUserGuard } from '../auth/guards/bmo-user.guard';
@@ -19,10 +22,48 @@ import { BmoUserGuard } from '../auth/guards/bmo-user.guard';
 export class VehiclesController {
   constructor(private vehiclesService: VehiclesService) {}
 
-  // Register a vehicle (Student/Faculty/Staff)
+  // Register a vehicle with OR/CR file upload
   @Post('register')
-  async register(@Req() req: any, @Body() dto: RegisterVehicleDto) {
-    return this.vehiclesService.register(req.user.userId, dto);
+  @UseInterceptors(FileInterceptor('or_cr_file'))
+  async register(
+    @Req() req: any,
+    @Body() body: any,
+    @UploadedFile() orCrFile: any,
+  ) {
+    if (!body.plate_number) {
+      throw new BadRequestException('Plate number is required.');
+    }
+
+    if (!body.vehicle_type) {
+      throw new BadRequestException('Vehicle type is required.');
+    }
+
+    if (!orCrFile) {
+      throw new BadRequestException('OR/CR document is required.');
+    }
+
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowedTypes.includes(orCrFile.mimetype)) {
+      throw new BadRequestException(
+        'Invalid file type. Only PDF, JPG, and PNG are allowed.',
+      );
+    }
+
+    const maxSize = 10 * 1024 * 1024;
+    if (orCrFile.size > maxSize) {
+      throw new BadRequestException('File size exceeds 10MB limit.');
+    }
+
+    return this.vehiclesService.register(
+      req.user.userId,
+      {
+        plate_number: body.plate_number,
+        vehicle_type: body.vehicle_type,
+        or_cr_number: body.or_cr_number || null,
+        school_year: body.school_year || null,
+      },
+      orCrFile,
+    );
   }
 
   // Get my vehicles

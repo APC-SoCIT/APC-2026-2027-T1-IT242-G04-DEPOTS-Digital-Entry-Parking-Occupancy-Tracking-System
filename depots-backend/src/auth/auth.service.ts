@@ -6,7 +6,6 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { SupabaseService } from '../supabase/supabase.service';
-import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 
 @Injectable()
@@ -16,11 +15,20 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
-  async register(dto: RegisterDto) {
+  async register(
+    dto: {
+      full_name: string;
+      apc_id: string;
+      email?: string | null;
+      password: string;
+    },
+    idFile: any,
+  ) {
     const supabase = this.supabaseService.getClient();
 
+    // Check if APC ID already exists
     const { data: existing } = await supabase
-      .from('users')
+      .from('system_users')
       .select('id')
       .eq('apc_id', dto.apc_id)
       .maybeSingle();
@@ -29,39 +37,49 @@ export class AuthService {
       throw new BadRequestException('APC ID is already registered.');
     }
 
+    // Upload APC ID file via the shared helper
+    let idUrl: string | null = null;
+
+    if (idFile) {
+      const fileExt = idFile.originalname.split('.').pop();
+      const fileName = `${dto.apc_id}-${Date.now()}.${fileExt}`;
+      const filePath = `${dto.apc_id}/${fileName}`;
+
+      idUrl = await this.supabaseService.uploadFile(
+        'apc-ids',
+        filePath,
+        idFile,
+      );
+    }
+
+    // Hash the password
     const password_hash = await bcrypt.hash(dto.password, 10);
 
-    const autoApproveRoles = ['student', 'faculty', 'staff'];
-    const status = autoApproveRoles.includes(dto.user_type) ? 'approved' : 'pending';
-
+    // Create account with status = pending (no user_type yet)
     const { data, error } = await supabase
-      .from('users')
+      .from('system_users')
       .insert({
         full_name: dto.full_name,
         apc_id: dto.apc_id,
         email: dto.email || null,
         password_hash,
-        user_type: dto.user_type,
-        status: status,
-        approved_at: status === 'approved' ? new Date().toISOString() : null,
+        user_type: null,
+        status: 'pending',
+        id_url: idUrl,
+        approved_at: null,
       })
       .select()
       .single();
 
     if (error) throw new BadRequestException(error.message);
 
-    const message = status === 'approved'
-      ? 'Registration successful. You can now log in.'
-      : 'Registration submitted. Please wait for BMO Admin approval.';
-
     return {
-      message,
+      message: 'Registration submitted. Awaiting BMO Admin approval.',
       user: {
         id: data.id,
         full_name: data.full_name,
         apc_id: data.apc_id,
         email: data.email,
-        user_type: data.user_type,
         status: data.status,
       },
     };
@@ -71,7 +89,7 @@ export class AuthService {
     const supabase = this.supabaseService.getClient();
 
     const { data: user, error } = await supabase
-      .from('users')
+      .from('system_users')
       .select('*')
       .eq('apc_id', dto.apc_id)
       .maybeSingle();
@@ -90,7 +108,9 @@ export class AuthService {
     }
 
     if (user.status === 'pending') {
-      throw new UnauthorizedException('Your account is pending approval by the BMO Admin.');
+      throw new UnauthorizedException(
+        'Your account is pending approval by the BMO Admin.',
+      );
     }
 
     if (user.status === 'rejected') {
@@ -129,7 +149,7 @@ export class AuthService {
     const supabase = this.supabaseService.getClient();
 
     const { data: user, error } = await supabase
-      .from('users')
+      .from('system_users')
       .select('id, full_name, apc_id, email, user_type, status, created_at')
       .eq('id', userId)
       .maybeSingle();

@@ -4,17 +4,24 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
-import { RegisterVehicleDto } from './dto/register-vehicle.dto';
 
 @Injectable()
 export class VehiclesService {
   constructor(private supabaseService: SupabaseService) {}
 
-  // Register a new vehicle (Student/Faculty/Staff)
-  async register(userId: string, dto: RegisterVehicleDto) {
+  // Register a new vehicle with OR/CR file upload
+  async register(
+    userId: string,
+    dto: {
+      plate_number: string;
+      vehicle_type: string;
+      or_cr_number?: string | null;
+      school_year?: string | null;
+    },
+    orCrFile: any,
+  ) {
     const supabase = this.supabaseService.getClient();
 
-    // Check if plate number already exists
     const { data: existing } = await supabase
       .from('vehicles')
       .select('id')
@@ -25,6 +32,20 @@ export class VehiclesService {
       throw new BadRequestException('Plate number is already registered.');
     }
 
+    let orCrUrl: string | null = null;
+
+    if (orCrFile) {
+      const fileExt = orCrFile.originalname.split('.').pop();
+      const fileName = `${dto.plate_number}-${Date.now()}.${fileExt}`;
+      const filePath = `${userId}/${fileName}`;
+
+      orCrUrl = await this.supabaseService.uploadFile(
+        'or-cr-documents',
+        filePath,
+        orCrFile,
+      );
+    }
+
     const { data, error } = await supabase
       .from('vehicles')
       .insert({
@@ -33,6 +54,7 @@ export class VehiclesService {
         vehicle_type: dto.vehicle_type,
         or_cr_number: dto.or_cr_number || null,
         school_year: dto.school_year || null,
+        or_cr_url: orCrUrl,
         status: 'pending',
       })
       .select()
@@ -46,7 +68,7 @@ export class VehiclesService {
     };
   }
 
-  // Get my vehicles (for the logged-in user)
+  // Get my vehicles
   async getMyVehicles(userId: string) {
     const supabase = this.supabaseService.getClient();
 
@@ -60,25 +82,37 @@ export class VehiclesService {
     return data;
   }
 
-  // Get all pending vehicles (for BMO User)
+  // Get all pending vehicles with owner info (for BMO User)
   async getPendingVehicles() {
     const supabase = this.supabaseService.getClient();
 
-    const { data, error } = await supabase
+    // Step 1: Fetch pending vehicles
+    const { data: vehicles, error } = await supabase
       .from('vehicles')
-      .select(`
-        *,
-        user:users!vehicles_user_id_fkey (
-          full_name,
-          apc_id,
-          user_type
-        )
-      `)
+      .select('*')
       .eq('status', 'pending')
       .order('created_at', { ascending: false });
 
     if (error) throw new BadRequestException(error.message);
-    return data;
+    if (!vehicles || vehicles.length === 0) return [];
+
+    // Step 2: Fetch user info from system_users (Path A)
+    const userIds = [...new Set(vehicles.map((v) => v.user_id))];
+
+    const { data: users, error: userError } = await supabase
+      .from('system_users')
+      .select('id, full_name, apc_id, user_type')
+      .in('id', userIds);
+
+    if (userError) throw new BadRequestException(userError.message);
+
+    // Step 3: Merge user info into each vehicle
+    const userMap = new Map((users || []).map((u) => [u.id, u]));
+
+    return vehicles.map((v) => ({
+      ...v,
+      user: userMap.get(v.user_id) || null,
+    }));
   }
 
   // Approve a vehicle (BMO User)
