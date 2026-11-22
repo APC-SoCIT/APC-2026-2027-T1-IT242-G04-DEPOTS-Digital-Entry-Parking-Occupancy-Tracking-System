@@ -6,6 +6,26 @@
         <p class="text-slate-300 text-sm">Create your account</p>
       </div>
       <form @submit.prevent="handleRegister" class="p-8 space-y-5">
+
+        <!-- Upload first, so the AI can fill in the fields -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Upload APC ID <span class="text-red-500">*</span></label>
+          <input
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            @change="handleFileUpload"
+            class="w-full border border-gray-300 rounded-lg px-4 py-2 file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:bg-[#1a3b5c] file:text-white file:text-sm file:cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+          />
+          <p class="text-xs text-gray-500 mt-1">Accepted: PDF, JPG, PNG · Max 10MB</p>
+          <p v-if="idFile" class="text-xs text-green-600 mt-1">Selected: {{ idFile.name }}</p>
+
+          <!-- AI Message -->
+          <p v-if="aiStatus === 'Scanning ID...'" class="text-xs text-blue-500 mt-1">{{ aiMessage }}</p>
+          <p v-if="aiStatus === 'verified'" class="text-xs text-green-600 mt-1 font-medium">{{ aiMessage }}</p>
+          <p v-if="aiStatus === 'warning'" class="text-xs text-yellow-600 mt-1 font-medium">{{ aiMessage }}</p>
+          <p v-if="aiStatus === 'error'" class="text-xs text-red-500 mt-1">{{ aiMessage }}</p>
+        </div>
+
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
           <input v-model="fullName" type="text" placeholder="e.g. Juan Dela Cruz" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
@@ -22,17 +42,7 @@
           <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
           <input v-model="password" type="password" placeholder="Enter password" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
         </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Upload APC ID <span class="text-red-500">*</span></label>
-          <input
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png"
-            @change="handleFileUpload"
-            class="w-full border border-gray-300 rounded-lg px-4 py-2 file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:bg-[#1a3b5c] file:text-white file:text-sm file:cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
-          />
-          <p class="text-xs text-gray-500 mt-1">Accepted: PDF, JPG, PNG · Max 10MB</p>
-          <p v-if="idFile" class="text-xs text-green-600 mt-1">Selected: {{ idFile.name }}</p>
-        </div>
+
         <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800">
           <p>All new accounts require BMO Admin approval. The BMO Admin will verify your APC ID and assign your role before you can log in.</p>
         </div>
@@ -52,6 +62,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import Tesseract from 'tesseract.js'
 
 const fullName = ref('')
 const apcId = ref('')
@@ -63,7 +74,54 @@ const success = ref(false)
 const successMessage = ref('')
 const loading = ref(false)
 
-const handleFileUpload = (event) => {
+// AI Validation states
+const aiStatus = ref('')
+const aiMessage = ref('')
+
+// Words that appear on the ID but are NOT part of a person's name
+const NOT_NAME_WORDS = [
+  'ASIA', 'PACIFIC', 'COLLEGE', 'STUDENT', 'FACULTY', 'EMPLOYEE', 'STAFF',
+  'IDENTIFICATION', 'CARD', 'VALID', 'UNTIL', 'PROGRAM', 'COURSE', 'SCHOOL',
+  'SCHOOLOF', 'INFORMATION', 'TECHNOLOGY', 'COMPUTER', 'SCIENCE', 'ENGINEERING',
+  'BUSINESS', 'MANAGEMENT', 'MAKATI', 'PHILIPPINES', 'APC', 'ID', 'NO',
+]
+
+const toTitleCase = (str) =>
+  str.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase())
+
+// Try to find a person's name from the OCR text
+const extractName = (text) => {
+  const lines = text
+    .split('\n')
+    .map((l) => l.replace(/[^A-Za-z,.\-\s]/g, '').replace(/\s+/g, ' ').trim())
+    .filter((l) => l.length >= 6)
+
+  const candidates = lines.filter((line) => {
+    const words = line.toUpperCase().replace(/[,.]/g, '').split(' ')
+    if (words.length < 2 || words.length > 5) return false
+    if (words.some((w) => w.length < 2)) return false
+    if (words.some((w) => NOT_NAME_WORDS.includes(w))) return false
+    return true
+  })
+
+  if (candidates.length === 0) return ''
+
+  // Pick the longest candidate (names are usually the biggest text line)
+  const best = candidates.sort((a, b) => b.length - a.length)[0]
+  return toTitleCase(best.replace(/\s+,/g, ',').trim())
+}
+
+// Try to find the APC ID from the OCR text
+const extractApcId = (text) => {
+  const upper = text.toUpperCase()
+  const match =
+    upper.match(/\bAPC[-\s]?\d{4}[-\s]?\d{3,6}\b/) || // APC-2024-001
+    upper.match(/\b\d{4}[-\s]?\d{4,7}\b/) ||           // 2024-123456
+    upper.match(/\b\d{2}[-\s]?\d{4,7}[-\s]?\d{0,3}\b/) // 23-1234-567 style
+  return match ? match[0].replace(/\s+/g, '-') : ''
+}
+
+const handleFileUpload = async (event) => {
   const file = event.target.files[0]
   if (!file) return
 
@@ -86,6 +144,47 @@ const handleFileUpload = (event) => {
 
   error.value = ''
   idFile.value = file
+  aiMessage.value = ''
+
+  // Tesseract.js reads images only, not PDFs
+  if (file.type === 'application/pdf') {
+    aiStatus.value = 'warning'
+    aiMessage.value = '⚠ AI scan works on images only. Please fill in the fields manually.'
+    return
+  }
+
+  aiStatus.value = 'Scanning ID...'
+  aiMessage.value = 'Scanning ID... please wait'
+
+  try {
+    const { data: { text } } = await Tesseract.recognize(file, 'eng')
+    console.log('OCR TEXT:', text) // check this in the console (F12) to tune the patterns
+
+    const foundName = extractName(text)
+    const foundId = extractApcId(text)
+    const filled = []
+
+    if (foundName) {
+      fullName.value = foundName
+      filled.push('Full Name')
+    }
+    if (foundId) {
+      apcId.value = foundId
+      filled.push('APC ID')
+    }
+
+    if (filled.length > 0) {
+      aiStatus.value = 'verified'
+      aiMessage.value = `✓ AI filled: ${filled.join(' and ')}. Please double-check them.`
+    } else {
+      aiStatus.value = 'warning'
+      aiMessage.value = '⚠ AI could not read your name or APC ID. Please fill in manually.'
+    }
+  } catch (err) {
+    console.error('OCR Error:', err)
+    aiStatus.value = 'error'
+    aiMessage.value = 'AI could not scan the document. Please fill in manually.'
+  }
 }
 
 const handleRegister = async () => {
@@ -127,6 +226,8 @@ const handleRegister = async () => {
     email.value = ''
     password.value = ''
     idFile.value = null
+    aiStatus.value = ''
+    aiMessage.value = ''
   } catch (err) {
     error.value = 'Server error. Please try again.'
   } finally {
