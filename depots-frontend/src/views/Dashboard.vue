@@ -52,6 +52,26 @@
         <div v-if="showVehicleForm" class="border border-gray-200 rounded-lg p-4 mb-4 bg-slate-50">
           <h3 class="font-medium text-[#1a3b5c] mb-3">Register a New Vehicle</h3>
           <form @submit.prevent="handleRegisterVehicle" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <!-- Upload first, so the AI can fill in the fields -->
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">Upload OR/CR Document *</label>
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                @change="handleFileUpload"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:bg-[#1a3b5c] file:text-white file:text-xs file:cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+              />
+              <p class="text-xs text-gray-500 mt-1">Accepted: PDF, JPG, PNG · Max 10MB</p>
+              <p v-if="orCrFile" class="text-xs text-green-600 mt-1">Selected: {{ orCrFile.name }}</p>
+
+              <!-- AI Message for OR/CR -->
+              <p v-if="orCrAiStatus === 'Scanning OR/CR...'" class="text-xs text-blue-500 mt-1">{{ orCrAiMessage }}</p>
+              <p v-if="orCrAiStatus === 'verified'" class="text-xs text-green-600 mt-1 font-medium">{{ orCrAiMessage }}</p>
+              <p v-if="orCrAiStatus === 'warning'" class="text-xs text-yellow-600 mt-1 font-medium">{{ orCrAiMessage }}</p>
+              <p v-if="orCrAiStatus === 'error'" class="text-xs text-red-500 mt-1">{{ orCrAiMessage }}</p>
+            </div>
+
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Plate Number *</label>
               <input v-model="vehicleForm.plate_number" type="text" placeholder="ABC 1234" required
@@ -75,17 +95,7 @@
               <input v-model="vehicleForm.school_year" type="text" placeholder="2026-2027"
                 class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
             </div>
-            <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Upload OR/CR Document *</label>
-              <input
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
-                @change="handleFileUpload"
-                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:bg-[#1a3b5c] file:text-white file:text-xs file:cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
-              />
-              <p class="text-xs text-gray-500 mt-1">Accepted: PDF, JPG, PNG · Max 10MB</p>
-              <p v-if="orCrFile" class="text-xs text-green-600 mt-1">Selected: {{ orCrFile.name }}</p>
-            </div>
+
             <div class="md:col-span-2">
               <button type="submit" :disabled="vehicleLoading"
                 class="w-full bg-[#1a3b5c] text-white font-semibold py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50">
@@ -174,6 +184,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import Tesseract from 'tesseract.js'
 
 const router = useRouter()
 const currentUser = ref({})
@@ -189,6 +200,10 @@ const orCrFile = ref(null)
 const vehicleError = ref('')
 const vehicleSuccess = ref('')
 const vehicleLoading = ref(false)
+
+// AI Validation states
+const orCrAiStatus = ref('')
+const orCrAiMessage = ref('')
 
 // Mock slot data (will connect to backend later)
 const slots = ref(
@@ -234,9 +249,11 @@ const resetForm = () => {
   orCrFile.value = null
   vehicleError.value = ''
   vehicleSuccess.value = ''
+  orCrAiStatus.value = ''
+  orCrAiMessage.value = ''
 }
 
-const handleFileUpload = (event) => {
+const handleFileUpload = async (event) => {
   const file = event.target.files[0]
   if (!file) return
 
@@ -259,6 +276,55 @@ const handleFileUpload = (event) => {
 
   vehicleError.value = ''
   orCrFile.value = file
+  orCrAiMessage.value = ''
+
+  // Tesseract.js reads images only, not PDFs
+  if (file.type === 'application/pdf') {
+    orCrAiStatus.value = 'warning'
+    orCrAiMessage.value = '⚠ AI scan works on images only. Please fill in the fields manually.'
+    return
+  }
+
+  orCrAiStatus.value = 'Scanning OR/CR...'
+  orCrAiMessage.value = 'Scanning OR/CR... please wait'
+
+  try {
+    const { data: { text } } = await Tesseract.recognize(file, 'eng')
+    console.log('OCR TEXT:', text) // check this in the console (F12) to tune the patterns
+
+    const upper = text.toUpperCase()
+
+    // Plate number: 3 letters + 3-4 digits (ABC 1234), or 3 digits + 3 letters (motorcycle)
+    const plateMatch =
+      upper.match(/\b([A-Z]{3})\s?-?\s?(\d{3,4})\b/) ||
+      upper.match(/\b(\d{3})\s?-?\s?([A-Z]{3})\b/)
+
+    // OR/CR number: e.g. 1336-000000047372
+    const orCrMatch = upper.match(/\b\d{4}-\d{8,15}\b/)
+
+    const filled = []
+
+    if (plateMatch) {
+      vehicleForm.value.plate_number = `${plateMatch[1]} ${plateMatch[2]}`
+      filled.push('Plate Number')
+    }
+    if (orCrMatch) {
+      vehicleForm.value.or_cr_number = orCrMatch[0]
+      filled.push('OR/CR Number')
+    }
+
+    if (filled.length > 0) {
+      orCrAiStatus.value = 'verified'
+      orCrAiMessage.value = `✓ AI filled: ${filled.join(' and ')}. Please double-check them.`
+    } else {
+      orCrAiStatus.value = 'warning'
+      orCrAiMessage.value = '⚠ AI could not find the plate or OR/CR number. Please fill in manually.'
+    }
+  } catch (err) {
+    console.error('OCR Error:', err)
+    orCrAiStatus.value = 'error'
+    orCrAiMessage.value = 'AI could not scan the document. Please fill in manually.'
+  }
 }
 
 const handleRegisterVehicle = async () => {
