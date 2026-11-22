@@ -5,19 +5,13 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // Enable CORS for frontend
+  // Accept all origins and explicitly allow headers
   app.enableCors({
-    origin: [
-      'http://localhost:5173',
-      'http://localhost:5174',
-      'http://localhost:3000',
-      /\.vercel\.app$/,
-      /\.github\.dev$/,
-    ],
-    credentials: true,
+    origin: '*',
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    allowedHeaders: 'Content-Type, Accept, Authorization',
   });
 
-  // Global validation pipe
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -26,7 +20,6 @@ async function bootstrap() {
     }),
   );
 
-  // Global API prefix
   app.setGlobalPrefix('api');
 
   const port = process.env.PORT || 3000;
