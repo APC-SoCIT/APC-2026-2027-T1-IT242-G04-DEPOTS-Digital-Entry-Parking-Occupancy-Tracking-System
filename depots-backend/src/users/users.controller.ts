@@ -13,6 +13,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { HeadAdminGuard } from '../auth/guards/head-admin.guard';
 import { RejectDto } from './dto/reject.dto';
 import { ApproveDto } from './dto/approve.dto';
+import { DeactivateDto } from './dto/deactivate.dto';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, HeadAdminGuard)
@@ -27,6 +28,11 @@ export class UsersController {
   @Get('approved')
   async getApproved() {
     return this.usersService.getApproved();
+  }
+
+  @Get('inactive')
+  async getInactive() {
+    return this.usersService.getInactive();
   }
 
   @Patch(':id/approve')
@@ -52,5 +58,19 @@ export class UsersController {
   @Patch(':id/reject')
   async rejectUser(@Param('id') id: string, @Body() dto: RejectDto) {
     return this.usersService.rejectUser(id, dto.reason || 'Rejected by admin');
+  }
+
+  @Patch(':id/deactivate')
+  async deactivateUser(
+    @Param('id') id: string,
+    @Body() dto: DeactivateDto,
+    @Req() req: any,
+  ) {
+    return this.usersService.deactivateUser(id, req.user.userId, dto);
+  }
+
+  @Patch(':id/reactivate')
+  async reactivateUser(@Param('id') id: string) {
+    return this.usersService.reactivateUser(id);
   }
 }
