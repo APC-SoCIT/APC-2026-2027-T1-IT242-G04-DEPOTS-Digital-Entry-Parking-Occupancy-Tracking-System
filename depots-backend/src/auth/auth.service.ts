@@ -24,6 +24,12 @@ export class AuthService {
     },
     idFile: any,
   ) {
+    // --- ADDED: STRICT EMAIL DOMAIN VALIDATION ---
+    if (!dto.email || !dto.email.endsWith('@apc.edu.ph')) {
+      throw new BadRequestException('Only official APC emails (@apc.edu.ph) are allowed.');
+    }
+    // ----------------------------------------------
+
     const supabase = this.supabaseService.getClient();
 
     // Check if APC ID already exists
@@ -61,7 +67,7 @@ export class AuthService {
       .insert({
         full_name: dto.full_name,
         apc_id: dto.apc_id,
-        email: dto.email || null,
+        email: dto.email,
         password_hash,
         user_type: null,
         status: 'pending',
