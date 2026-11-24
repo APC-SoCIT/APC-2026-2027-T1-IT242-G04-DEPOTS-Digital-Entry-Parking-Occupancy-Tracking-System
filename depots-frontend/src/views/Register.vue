@@ -35,12 +35,14 @@
           <input v-model="apcId" type="text" placeholder="e.g. APC-2024-001" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Email (optional)</label>
+          <!-- CHANGED LABEL TO REQUIRED -->
+          <label class="block text-sm font-medium text-gray-700 mb-1">APC Email <span class="text-red-500">*</span></label>
           <input v-model="email" type="email" placeholder="e.g. juan@apc.edu.ph" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
           <input v-model="password" type="password" placeholder="Enter password" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+          <p class="text-xs text-gray-500 mt-1">Must be 8+ chars with 1 uppercase, 1 lowercase, 1 number, and 1 special character.</p>
         </div>
 
         <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800">
@@ -195,6 +197,26 @@ const handleRegister = async () => {
     error.value = 'Please fill in all required fields.'
     return
   }
+
+  // --- ADDED EMAIL VALIDATION ---
+  if (!email.value) {
+    error.value = 'Please enter your APC email.'
+    return
+  }
+  
+  if (!email.value.endsWith('@apc.edu.ph')) {
+    error.value = 'Please use your official APC email (@apc.edu.ph).'
+    return
+  }
+  // ------------------------------
+
+  // --- ADDED PASSWORD VALIDATION ---
+  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_\-+=])[A-Za-z\d@$!%*?&#^()_\-+=]{8,}$/;
+  if (!passwordRegex.test(password.value)) {
+    error.value = 'Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character.';
+    return
+  }
+  // ---------------------------------
 
   if (!idFile.value) {
     error.value = 'Please upload your APC ID for verification.'
