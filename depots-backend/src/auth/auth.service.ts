@@ -24,11 +24,11 @@ export class AuthService {
     },
     idFile: any,
   ) {
-    // --- ADDED: STRICT EMAIL DOMAIN VALIDATION ---
+    // --- STRICT EMAIL DOMAIN VALIDATION ---
     if (!dto.email || !dto.email.endsWith('@apc.edu.ph')) {
       throw new BadRequestException('Only official APC emails (@apc.edu.ph) are allowed.');
     }
-    // ----------------------------------------------
+    // --------------------------------------
 
     const supabase = this.supabaseService.getClient();
 
@@ -125,9 +125,21 @@ export class AuthService {
       );
     }
 
+    if (user.status === 'inactive') {
+      throw new UnauthorizedException(
+        'Your account has been deactivated. Please contact the BMO Admin.',
+      );
+    }
+
     if (user.status !== 'approved') {
       throw new UnauthorizedException('Account is not active.');
     }
+
+    // Record the login time (used by the admin dashboard)
+    await supabase
+      .from('system_users')
+      .update({ last_login_at: new Date().toISOString() })
+      .eq('id', user.id);
 
     const payload = {
       sub: user.id,
