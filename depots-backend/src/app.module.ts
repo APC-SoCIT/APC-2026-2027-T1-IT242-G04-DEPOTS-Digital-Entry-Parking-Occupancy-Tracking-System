@@ -6,7 +6,8 @@ import { SupabaseModule } from './supabase/supabase.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
-import { ReportsModule } from './reports/reports.module'; // <-- ADDED
+import { ReportsModule } from './reports/reports.module';
+import { RfidModule } from './rfid/rfid.module'; // <-- ADDED
 
 @Module({
   imports: [
@@ -15,7 +16,8 @@ import { ReportsModule } from './reports/reports.module'; // <-- ADDED
     AuthModule,
     UsersModule,
     VehiclesModule,
-    ReportsModule, // <-- ADDED
+    ReportsModule,
+    RfidModule, // <-- ADDED
   ],
   controllers: [AppController],
   providers: [AppService],

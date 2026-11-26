@@ -36,6 +36,15 @@
         </div>
       </div>
 
+      <!-- RFID Card Binding -->
+      <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <h2 class="text-lg font-semibold text-[#1a3b5c] mb-4">RFID Card Binding</h2>
+        <RfidBinder 
+          :userId="currentUser.id" 
+          @card-bound="fetchVehicles" 
+        />
+      </div>
+
       <!-- My Vehicles -->
       <div class="bg-white rounded-lg shadow p-6 mb-6">
         <div class="flex justify-between items-center mb-4">
@@ -185,6 +194,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import Tesseract from 'tesseract.js'
+import RfidBinder from '../components/RfidBinder.vue';
 
 const router = useRouter()
 const currentUser = ref({})
