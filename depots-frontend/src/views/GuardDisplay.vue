@@ -17,6 +17,17 @@
 
     <main class="flex-1 p-6">
 
+      <!-- SIMULATION BOX (For Testing) -->
+      <div class="mb-6 p-4 bg-yellow-900 bg-opacity-40 border border-yellow-600 rounded-lg shadow-sm">
+        <p class="text-sm text-yellow-300 font-bold mb-2">🛠️ Hardware Simulation (For Testing Only)</p>
+        <div class="flex gap-3">
+          <input v-model="simCardUid" type="text" placeholder="Enter Card UID (e.g., 12345678)" class="flex-1 border border-yellow-600 rounded-lg px-4 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-yellow-500" />
+          <button @click="simulateTap" class="bg-yellow-500 text-black px-6 py-2 rounded-lg text-sm font-bold hover:bg-yellow-400 transition">
+            Simulate Gate Tap
+          </button>
+        </div>
+      </div>
+
       <!-- Metrics -->
       <div class="grid grid-cols-3 gap-4 mb-6">
         <div class="bg-[#1a3b5c] rounded-lg shadow p-4 text-center">
@@ -134,6 +145,26 @@
 
     </main>
 
+    <!-- GATE TAP POPUP MODAL -->
+    <div v-if="showPopup" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
+      <div class="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full text-center border-t-8 border-green-500 transform transition-all scale-100">
+        <h2 class="text-3xl font-bold text-green-600 mb-2">ACCESS GRANTED</h2>
+        <p class="text-gray-500 mb-6">Please proceed to park.</p>
+        
+        <div class="bg-gray-100 rounded-lg p-4 mb-6">
+          <p class="text-2xl font-bold text-[#1a3b5c]">{{ popupData.full_name }}</p>
+          <p class="text-lg font-medium text-gray-700 capitalize">{{ formatRole(popupData.role) }}</p>
+          <p class="text-sm text-gray-500 mt-2">APC ID: {{ popupData.apc_id }}</p>
+        </div>
+
+        <div class="border-t border-gray-300 pt-4">
+          <p class="text-sm text-gray-500">Vehicle Plate</p>
+          <p class="text-4xl font-black text-[#1a3b5c]">{{ popupData.plate_number }}</p>
+          <p class="text-sm font-medium text-gray-700 capitalize">{{ popupData.vehicle_type }}</p>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast -->
     <div v-if="toast" class="fixed bottom-6 right-6 bg-white text-[#0f2338] px-6 py-3 rounded-lg shadow-lg font-medium">
       {{ toast }}
@@ -154,6 +185,11 @@ const visitorSuccess = ref('')
 const visitorLoading = ref(false)
 const toast = ref('')
 
+// POPUP & SIMULATION STATES
+const showPopup = ref(false)
+const popupData = ref({})
+const simCardUid = ref('')
+
 const slots = ref(
   Array.from({ length: 50 }, (_, i) => ({
     id: i + 1,
@@ -173,6 +209,47 @@ const showToast = (msg) => {
   setTimeout(() => { toast.value = '' }, 3000)
 }
 
+// SIMULATION LOGIC
+const simulateTap = async () => {
+  if (!simCardUid.value) {
+    alert("Please enter a card UID.")
+    return
+  }
+
+  try {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/rfid/gate-tap`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cardUid: simCardUid.value })
+    })
+
+    const data = await res.json()
+    
+    if (res.ok && data.valid) {
+      popupData.value = data.user
+      showPopup.value = true
+      simCardUid.value = ''
+      
+      // Hide popup after 4 seconds
+      setTimeout(() => {
+        showPopup.value = false
+      }, 4000)
+    } else {
+      alert(data.message || 'Invalid or Unregistered Card')
+    }
+  } catch (err) {
+    console.error(err)
+    alert('Error connecting to backend')
+  }
+}
+
+const formatRole = (role) => {
+  if (!role) return 'N/A'
+  if (role === 'bmo_user') return 'BMO User'
+  if (role === 'guard') return 'Security Guard'
+  return role
+}
+
 const handleRegisterVisitor = async () => {
   visitorError.value = ''
   visitorSuccess.value = ''
@@ -184,7 +261,6 @@ const handleRegisterVisitor = async () => {
 
   visitorLoading.value = true
 
-  // For now, we store locally since backend endpoint isn't built yet
   try {
     const newVisitor = {
       id: Date.now().toString(),
