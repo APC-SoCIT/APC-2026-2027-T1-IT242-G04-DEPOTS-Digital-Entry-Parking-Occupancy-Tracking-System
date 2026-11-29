@@ -22,10 +22,17 @@ export class VehiclesService {
   ) {
     const supabase = this.supabaseService.getClient();
 
+    // Validate plate format (Task 3)
+    const plateRegex = /^[A-Z]{3}\s\d{3,4}$/;
+    const formattedPlate = dto.plate_number.toUpperCase().trim();
+    if (!plateRegex.test(formattedPlate)) {
+      throw new BadRequestException('Invalid plate number format (e.g., ABC 1234).');
+    }
+
     const { data: existing } = await supabase
       .from('vehicles')
       .select('id')
-      .eq('plate_number', dto.plate_number)
+      .eq('plate_number', formattedPlate)
       .maybeSingle();
 
     if (existing) {
@@ -36,7 +43,7 @@ export class VehiclesService {
 
     if (orCrFile) {
       const fileExt = orCrFile.originalname.split('.').pop();
-      const fileName = `${dto.plate_number}-${Date.now()}.${fileExt}`;
+      const fileName = `${formattedPlate}-${Date.now()}.${fileExt}`;
       const filePath = `${userId}/${fileName}`;
 
       orCrUrl = await this.supabaseService.uploadFile(
@@ -50,7 +57,7 @@ export class VehiclesService {
       .from('vehicles')
       .insert({
         user_id: userId,
-        plate_number: dto.plate_number,
+        plate_number: formattedPlate,
         vehicle_type: dto.vehicle_type,
         or_cr_number: dto.or_cr_number || null,
         school_year: dto.school_year || null,
@@ -86,7 +93,6 @@ export class VehiclesService {
   async getPendingVehicles() {
     const supabase = this.supabaseService.getClient();
 
-    // Step 1: Fetch pending vehicles
     const { data: vehicles, error } = await supabase
       .from('vehicles')
       .select('*')
@@ -96,7 +102,6 @@ export class VehiclesService {
     if (error) throw new BadRequestException(error.message);
     if (!vehicles || vehicles.length === 0) return [];
 
-    // Step 2: Fetch user info from system_users (Path A)
     const userIds = [...new Set(vehicles.map((v) => v.user_id))];
 
     const { data: users, error: userError } = await supabase
@@ -106,7 +111,6 @@ export class VehiclesService {
 
     if (userError) throw new BadRequestException(userError.message);
 
-    // Step 3: Merge user info into each vehicle
     const userMap = new Map((users || []).map((u) => [u.id, u]));
 
     return vehicles.map((v) => ({
@@ -139,15 +143,22 @@ export class VehiclesService {
     };
   }
 
-  // Reject a vehicle (BMO User)
-  async rejectVehicle(vehicleId: string, reason: string) {
+  // Reject a vehicle with reason and remarks (Task 1)
+  async rejectVehicle(vehicleId: string, adminId: string, reason: string, remarks: string) {
     const supabase = this.supabaseService.getClient();
+
+    if (!reason || !remarks) {
+      throw new BadRequestException('Rejection reason and remarks are required.');
+    }
 
     const { data, error } = await supabase
       .from('vehicles')
       .update({
         status: 'rejected',
-        rejected_reason: reason || 'Rejected by BMO User',
+        rejection_reason: reason,
+        rejection_remarks: remarks,
+        rejected_by: adminId,
+        rejected_at: new Date().toISOString(),
       })
       .eq('id', vehicleId)
       .select()
@@ -160,5 +171,63 @@ export class VehiclesService {
       message: 'Vehicle rejected.',
       vehicle: data,
     };
+  }
+
+  // Update a pending/rejected vehicle (Task 2 & 3)
+  async updateVehicle(vehicleId: string, userId: string, dto: any) {
+    const supabase = this.supabaseService.getClient();
+
+    // 1. Check ownership and status (ADDED plate_number to select)
+    const { data: existing, error: fetchError } = await supabase
+      .from('vehicles')
+      .select('status, user_id, plate_number')
+      .eq('id', vehicleId)
+      .single();
+
+    if (fetchError || !existing) throw new NotFoundException('Vehicle not found.');
+    if (existing.user_id !== userId) throw new BadRequestException('Unauthorized.');
+    if (existing.status === 'approved') {
+      throw new BadRequestException('Approved vehicles cannot be edited directly. Contact BMO support for changes.');
+    }
+
+    // 2. Validate Plate Format (Task 3)
+    const plateRegex = /^[A-Z]{3}\s\d{3,4}$/;
+    const formattedPlate = dto.plate_number.toUpperCase().trim();
+    if (!plateRegex.test(formattedPlate)) {
+      throw new BadRequestException('Invalid plate number format (e.g., ABC 1234).');
+    }
+
+    // 3. Check for duplicate plate if plate was changed
+    if (formattedPlate !== existing.plate_number) {
+      const { data: duplicate } = await supabase
+        .from('vehicles')
+        .select('id')
+        .eq('plate_number', formattedPlate)
+        .neq('id', vehicleId)
+        .maybeSingle();
+
+      if (duplicate) throw new BadRequestException('Plate number is already registered to another vehicle.');
+    }
+
+    // 4. Update and reset to pending
+    const { data, error } = await supabase
+      .from('vehicles')
+      .update({
+        plate_number: formattedPlate,
+        vehicle_type: dto.vehicle_type,
+        or_cr_number: dto.or_cr_number,
+        school_year: dto.school_year,
+        status: 'pending', // Reset to pending
+        rejection_reason: null,
+        rejection_remarks: null,
+        rejected_by: null,
+        rejected_at: null,
+      })
+      .eq('id', vehicleId)
+      .select()
+      .single();
+
+    if (error) throw new BadRequestException(error.message);
+    return { message: 'Vehicle updated and set to pending.', vehicle: data };
   }
 }
