@@ -83,7 +83,7 @@
               <td class="px-3 py-2 text-xs text-gray-500">{{ formatDate(v.created_at) }}</td>
               <td class="px-3 py-2 flex gap-2">
                 <button @click="approveVehicle(v.id)" class="bg-green-500 text-white px-3 py-1 rounded text-xs hover:bg-green-600">Approve</button>
-                <button @click="rejectVehicle(v.id)" class="bg-red-500 text-white px-3 py-1 rounded text-xs hover:bg-red-600">Reject</button>
+                <button @click="openRejectModal(v.id)" class="bg-red-500 text-white px-3 py-1 rounded text-xs hover:bg-red-600">Reject</button>
               </td>
             </tr>
           </tbody>
@@ -157,7 +157,7 @@
 
     </main>
 
-    <!-- Logbook Modal -->
+    <!-- Logbook Modal (Existing) -->
     <div v-if="showLogbookModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
         <h2 class="text-xl font-bold text-[#1a3b5c] mb-4">Generate Printable Logbook</h2>
@@ -165,54 +165,64 @@
         <div class="space-y-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
-            <input
-              v-model="logbookStartDate"
-              type="date"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
-            />
+            <input v-model="logbookStartDate" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
           </div>
-
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
-            <input
-              v-model="logbookEndDate"
-              type="date"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
-            />
+            <input v-model="logbookEndDate" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
           </div>
-
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Format</label>
             <div class="flex gap-4">
-              <label class="flex items-center gap-2 text-sm">
-                <input type="radio" value="pdf" v-model="logbookFormat" />
-                PDF
-              </label>
-              <label class="flex items-center gap-2 text-sm">
-                <input type="radio" value="csv" v-model="logbookFormat" />
-                CSV
-              </label>
+              <label class="flex items-center gap-2 text-sm"><input type="radio" value="pdf" v-model="logbookFormat" /> PDF</label>
+              <label class="flex items-center gap-2 text-sm"><input type="radio" value="csv" v-model="logbookFormat" /> CSV</label>
             </div>
           </div>
-
-          <p v-if="logbookMessage" class="text-sm text-center" :class="logbookError ? 'text-red-500' : 'text-green-600'">
-            {{ logbookMessage }}
-          </p>
+          <p v-if="logbookMessage" class="text-sm text-center" :class="logbookError ? 'text-red-500' : 'text-green-600'">{{ logbookMessage }}</p>
         </div>
 
         <div class="flex gap-3 mt-6">
-          <button
-            @click="showLogbookModal = false"
-            class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition"
-          >
-            Cancel
-          </button>
-          <button
-            @click="generateLogbook"
-            :disabled="logbookLoading"
-            class="flex-1 bg-[#1a3b5c] text-white py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50"
-          >
+          <button @click="showLogbookModal = false" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition">Cancel</button>
+          <button @click="generateLogbook" :disabled="logbookLoading" class="flex-1 bg-[#1a3b5c] text-white py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50">
             {{ logbookLoading ? 'Generating...' : 'Generate & Download' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rejection Modal (NEW) -->
+    <div v-if="showRejectModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
+        <h2 class="text-xl font-bold text-red-600 mb-4">Reject Vehicle Registration</h2>
+        
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Reason *</label>
+            <select v-model="rejectForm.reason" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
+              <option value="">Select a reason</option>
+              <option value="Blurry OR/CR">Blurry OR/CR</option>
+              <option value="Incorrect Plate Number">Incorrect Plate Number</option>
+              <option value="Expired Document">Expired Document</option>
+              <option value="Other">Other</option>
+            </select>
+            <p v-if="rejectForm.reason === '' && rejectError" class="text-xs text-red-500 mt-1">Rejection reason is required.</p>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Remarks *</label>
+            <textarea v-model="rejectForm.remarks" rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="Explain why this is rejected..."></textarea>
+            <p v-if="rejectForm.remarks === '' && rejectError" class="text-xs text-red-500 mt-1">Remarks are required.</p>
+          </div>
+        </div>
+
+        <div class="flex gap-3 mt-6">
+          <button @click="showRejectModal = false" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition">Cancel</button>
+          <button 
+            @click="confirmReject" 
+            :disabled="!rejectForm.reason || !rejectForm.remarks"
+            class="flex-1 bg-red-500 text-white py-2 rounded-lg hover:bg-red-600 transition disabled:opacity-50"
+          >
+            Confirm Rejection
           </button>
         </div>
       </div>
@@ -233,6 +243,11 @@ const router = useRouter()
 const currentUser = ref({})
 const pendingVehicles = ref([])
 const toast = ref('')
+
+// Rejection Modal State (NEW)
+const showRejectModal = ref(false)
+const rejectForm = ref({ id: '', reason: '', remarks: '' })
+const rejectError = ref(false)
 
 // Logbook modal state
 const showLogbookModal = ref(false)
@@ -262,20 +277,12 @@ const recentEntries = [
 ]
 
 const peakHours = [
-  { label: '7am', value: 40 },
-  { label: '8am', value: 90 },
-  { label: '9am', value: 70 },
-  { label: '10am', value: 55 },
-  { label: '11am', value: 35 },
-  { label: '12pm', value: 25 },
-  { label: '1pm', value: 60 },
+  { label: '7am', value: 40 }, { label: '8am', value: 90 }, { label: '9am', value: 70 },
+  { label: '10am', value: 55 }, { label: '11am', value: 35 }, { label: '12pm', value: 25 }, { label: '1pm', value: 60 },
 ]
 
 const userBreakdown = [
-  { label: 'Faculty', value: 45 },
-  { label: 'Student', value: 30 },
-  { label: 'Visitor', value: 17 },
-  { label: 'Other', value: 8 },
+  { label: 'Faculty', value: 45 }, { label: 'Student', value: 30 }, { label: 'Visitor', value: 17 }, { label: 'Other', value: 8 },
 ]
 
 const getToken = () => localStorage.getItem('depots_token')
@@ -290,9 +297,7 @@ const fetchPending = async () => {
     const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vehicles/pending`, {
       headers: { Authorization: `Bearer ${getToken()}` },
     })
-    if (res.ok) {
-      pendingVehicles.value = await res.json()
-    }
+    if (res.ok) pendingVehicles.value = await res.json()
   } catch (err) {
     console.error('Failed to fetch pending vehicles:', err)
   }
@@ -313,19 +318,39 @@ const approveVehicle = async (id) => {
   }
 }
 
-const rejectVehicle = async (id) => {
+// New Reject Logic (Task 1)
+const openRejectModal = (id) => {
+  rejectForm.value = { id, reason: '', remarks: '' }
+  rejectError.value = false
+  showRejectModal.value = true
+}
+
+const confirmReject = async () => {
+  if (!rejectForm.value.reason || !rejectForm.value.remarks) {
+    rejectError.value = true
+    return
+  }
+
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vehicles/${id}/reject`, {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vehicles/${rejectForm.value.id}/reject`, {
       method: 'PATCH',
       headers: {
         Authorization: `Bearer ${getToken()}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ reason: 'Rejected by BMO User' }),
+      body: JSON.stringify({
+        reason: rejectForm.value.reason,
+        remarks: rejectForm.value.remarks
+      }),
     })
+    
     if (res.ok) {
-      showToast('Vehicle rejected.')
+      showToast('Vehicle registration rejected. User notified.')
+      showRejectModal.value = false
       await fetchPending()
+    } else {
+      const data = await res.json()
+      showToast(data.message || 'Failed to reject.')
     }
   } catch (err) {
     showToast('Failed to reject vehicle.')
@@ -335,21 +360,17 @@ const rejectVehicle = async (id) => {
 const generateLogbook = async () => {
   logbookMessage.value = ''
   logbookError.value = false
-
   if (!logbookStartDate.value || !logbookEndDate.value) {
     logbookError.value = true
     logbookMessage.value = 'Please select both start and end dates.'
     return
   }
-
   if (logbookStartDate.value > logbookEndDate.value) {
     logbookError.value = true
     logbookMessage.value = 'Start date must be before end date.'
     return
   }
-
   logbookLoading.value = true
-
   try {
     const res = await fetch(`${import.meta.env.VITE_API_URL}/api/reports/logbook`, {
       method: 'POST',
@@ -363,15 +384,12 @@ const generateLogbook = async () => {
         format: logbookFormat.value,
       }),
     })
-
     if (!res.ok) {
       const err = await res.json()
       logbookError.value = true
       logbookMessage.value = err.message || 'Failed to generate logbook.'
       return
     }
-
-    // Download the file
     const blob = await res.blob()
     const url = window.URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -381,12 +399,8 @@ const generateLogbook = async () => {
     a.click()
     a.remove()
     window.URL.revokeObjectURL(url)
-
     logbookMessage.value = 'Logbook generated and downloaded successfully.'
-    setTimeout(() => {
-      showLogbookModal.value = false
-      logbookMessage.value = ''
-    }, 2000)
+    setTimeout(() => { showLogbookModal.value = false; logbookMessage.value = ''; }, 2000)
   } catch (err) {
     logbookError.value = true
     logbookMessage.value = 'Server error. Please try again.'
@@ -408,9 +422,7 @@ const formatDate = (dateStr) => {
 
 onMounted(() => {
   const stored = localStorage.getItem('depots_user')
-  if (stored) {
-    currentUser.value = JSON.parse(stored)
-  }
+  if (stored) currentUser.value = JSON.parse(stored)
   fetchPending()
 })
 </script>

@@ -13,7 +13,6 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { VehiclesService } from './vehicles.service';
-import { RejectVehicleDto } from './dto/reject-vehicle.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { BmoUserGuard } from '../auth/guards/bmo-user.guard';
 
@@ -86,10 +85,17 @@ export class VehiclesController {
     return this.vehiclesService.approveVehicle(id, req.user.userId);
   }
 
-  // Reject vehicle (BMO User only)
+  // Reject vehicle with reason and remarks (BMO User only)
   @UseGuards(BmoUserGuard)
   @Patch(':id/reject')
-  async reject(@Param('id') id: string, @Body() dto: RejectVehicleDto) {
-    return this.vehiclesService.rejectVehicle(id, dto.reason || '');
+  async reject(@Param('id') id: string, @Body() body: any, @Req() req: any) {
+    // req.user.userId is the BMO User making the rejection
+    return this.vehiclesService.rejectVehicle(id, req.user.userId, body.reason, body.remarks);
+  }
+
+  // Edit/Update vehicle (Registered User only - Pending or Rejected status)
+  @Patch(':id/edit')
+  async updateVehicle(@Param('id') id: string, @Body() body: any, @Req() req: any) {
+    return this.vehiclesService.updateVehicle(id, req.user.userId, body);
   }
 }

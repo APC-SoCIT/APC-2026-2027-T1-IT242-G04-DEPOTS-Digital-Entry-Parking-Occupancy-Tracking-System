@@ -84,7 +84,10 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Plate Number *</label>
               <input v-model="vehicleForm.plate_number" type="text" placeholder="ABC 1234" required
-                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+                @input="validatePlateFormat"
+                :class="{'border-red-500': plateFormatError, 'border-gray-300': !plateFormatError}"
+                class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+              <p v-if="plateFormatError" class="text-xs text-red-500 mt-1">Invalid plate number format (e.g., ABC 1234).</p>
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle Type *</label>
@@ -106,7 +109,7 @@
             </div>
 
             <div class="md:col-span-2">
-              <button type="submit" :disabled="vehicleLoading"
+              <button type="submit" :disabled="vehicleLoading || plateFormatError"
                 class="w-full bg-[#1a3b5c] text-white font-semibold py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50">
                 {{ vehicleLoading ? 'Submitting...' : 'Submit Vehicle Registration' }}
               </button>
@@ -127,6 +130,7 @@
               <th class="text-left px-3 py-2">Type</th>
               <th class="text-left px-3 py-2">Status</th>
               <th class="text-left px-3 py-2">Submitted</th>
+              <th class="text-left px-3 py-2">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -141,6 +145,16 @@
                 }" class="font-medium capitalize">{{ v.status }}</span>
               </td>
               <td class="px-3 py-2 text-gray-500 text-xs">{{ formatDate(v.created_at) }}</td>
+              <td class="px-3 py-2">
+                <button 
+                  @click="openEditModal(v)" 
+                  :disabled="v.status === 'approved'"
+                  class="text-xs font-medium text-blue-600 hover:underline disabled:opacity-50 disabled:no-underline"
+                  :title="v.status === 'approved' ? 'Approved vehicles cannot be edited directly. Contact BMO support for changes.' : ''"
+                >
+                  Edit
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -187,6 +201,54 @@
       </div>
 
     </main>
+
+    <!-- EDIT VEHICLE MODAL (Task 2 & 3) -->
+    <div v-if="showEditModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
+        <h2 class="text-xl font-bold text-[#1a3b5c] mb-4">Edit Vehicle</h2>
+        
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Plate Number *</label>
+            <input v-model="editForm.plate_number" type="text" 
+              @input="validateEditPlateFormat"
+              :class="{'border-red-500': editPlateError, 'border-gray-300': !editPlateError}"
+              class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+            <p v-if="editPlateError" class="text-xs text-red-500 mt-1">Invalid plate number format (e.g., ABC 1234).</p>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle Type *</label>
+            <select v-model="editForm.vehicle_type" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]">
+              <option value="car">Car</option>
+              <option value="motorcycle">Motorcycle</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">OR/CR Number</label>
+            <input v-model="editForm.or_cr_number" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">School Year</label>
+            <input v-model="editForm.school_year" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+          </div>
+        </div>
+
+        <div class="flex gap-3 mt-6">
+          <button @click="showEditModal = false" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition">Cancel</button>
+          <button 
+            @click="submitEditVehicle" 
+            :disabled="editPlateError || editLoading"
+            class="flex-1 bg-[#1a3b5c] text-white py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50"
+          >
+            {{ editLoading ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
   </div>
 </template>
 
@@ -210,10 +272,17 @@ const orCrFile = ref(null)
 const vehicleError = ref('')
 const vehicleSuccess = ref('')
 const vehicleLoading = ref(false)
+const plateFormatError = ref(false)
 
 // AI Validation states
 const orCrAiStatus = ref('')
 const orCrAiMessage = ref('')
+
+// Edit Modal State (Task 2)
+const showEditModal = ref(false)
+const editForm = ref({ id: '', plate_number: '', vehicle_type: '', or_cr_number: '', school_year: '' })
+const editPlateError = ref(false)
+const editLoading = ref(false)
 
 // Mock slot data (will connect to backend later)
 const slots = ref(
@@ -242,6 +311,21 @@ const fetchVehicles = async () => {
   }
 }
 
+// Task 3: Plate format validation
+const validatePlateFormat = () => {
+  const plateRegex = /^[A-Z]{3}\s\d{3,4}$/;
+  const formatted = vehicleForm.value.plate_number.toUpperCase();
+  vehicleForm.value.plate_number = formatted;
+  plateFormatError.value = formatted.length > 0 && !plateRegex.test(formatted);
+}
+
+const validateEditPlateFormat = () => {
+  const plateRegex = /^[A-Z]{3}\s\d{3,4}$/;
+  const formatted = editForm.value.plate_number.toUpperCase();
+  editForm.value.plate_number = formatted;
+  editPlateError.value = formatted.length > 0 && !plateRegex.test(formatted);
+}
+
 const toggleVehicleForm = () => {
   showVehicleForm.value = !showVehicleForm.value
   if (!showVehicleForm.value) {
@@ -261,6 +345,7 @@ const resetForm = () => {
   vehicleSuccess.value = ''
   orCrAiStatus.value = ''
   orCrAiMessage.value = ''
+  plateFormatError.value = false
 }
 
 const handleFileUpload = async (event) => {
@@ -300,22 +385,21 @@ const handleFileUpload = async (event) => {
 
   try {
     const { data: { text } } = await Tesseract.recognize(file, 'eng')
-    console.log('OCR TEXT:', text) // check this in the console (F12) to tune the patterns
+    console.log('OCR TEXT:', text)
 
     const upper = text.toUpperCase()
 
-    // Plate number: 3 letters + 3-4 digits (ABC 1234), or 3 digits + 3 letters (motorcycle)
     const plateMatch =
       upper.match(/\b([A-Z]{3})\s?-?\s?(\d{3,4})\b/) ||
       upper.match(/\b(\d{3})\s?-?\s?([A-Z]{3})\b/)
 
-    // OR/CR number: e.g. 1336-000000047372
     const orCrMatch = upper.match(/\b\d{4}-\d{8,15}\b/)
 
     const filled = []
 
     if (plateMatch) {
       vehicleForm.value.plate_number = `${plateMatch[1]} ${plateMatch[2]}`
+      validatePlateFormat() // Re-check the format
       filled.push('Plate Number')
     }
     if (orCrMatch) {
@@ -343,6 +427,11 @@ const handleRegisterVehicle = async () => {
 
   if (!vehicleForm.value.plate_number) {
     vehicleError.value = 'Plate number is required.'
+    return
+  }
+
+  if (plateFormatError.value) {
+    vehicleError.value = 'Invalid plate number format.'
     return
   }
 
@@ -384,6 +473,55 @@ const handleRegisterVehicle = async () => {
     vehicleError.value = 'Server error. Please try again.'
   } finally {
     vehicleLoading.value = false
+  }
+}
+
+// Task 2: Edit Logic
+const openEditModal = (vehicle) => {
+  editForm.value = {
+    id: vehicle.id,
+    plate_number: vehicle.plate_number,
+    vehicle_type: vehicle.vehicle_type,
+    or_cr_number: vehicle.or_cr_number || '',
+    school_year: vehicle.school_year || '',
+  }
+  editPlateError.value = false
+  showEditModal.value = true
+}
+
+const submitEditVehicle = async () => {
+  if (editPlateError.value) return
+  editLoading.value = true
+
+  try {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vehicles/${editForm.value.id}/edit`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        plate_number: editForm.value.plate_number,
+        vehicle_type: editForm.value.vehicle_type,
+        or_cr_number: editForm.value.or_cr_number,
+        school_year: editForm.value.school_year,
+      }),
+    })
+
+    const data = await res.json()
+
+    if (res.ok) {
+      showEditModal.value = false
+      await fetchVehicles()
+      // Optional: Add a toast here if you have one in this page
+      alert('Vehicle updated and set to pending.')
+    } else {
+      alert(data.message || 'Failed to update vehicle.')
+    }
+  } catch (err) {
+    alert('Server error. Please try again.')
+  } finally {
+    editLoading.value = false
   }
 }
 
