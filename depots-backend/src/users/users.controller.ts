@@ -7,6 +7,7 @@ import {
   UseGuards,
   Req,
   BadRequestException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -14,6 +15,8 @@ import { HeadAdminGuard } from '../auth/guards/head-admin.guard';
 import { RejectDto } from './dto/reject.dto';
 import { ApproveDto } from './dto/approve.dto';
 import { DeactivateDto } from './dto/deactivate.dto';
+import { EditAccountDto } from './dto/edit-account.dto';
+import { ChangeRoleDto } from './dto/change-role.dto';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, HeadAdminGuard)
@@ -56,8 +59,30 @@ export class UsersController {
   }
 
   @Patch(':id/reject')
-  async rejectUser(@Param('id') id: string, @Body() dto: RejectDto) {
-    return this.usersService.rejectUser(id, dto.reason || 'Rejected by admin');
+  async rejectUser(
+    @Param('id') id: string,
+    @Body() dto: RejectDto,
+    @Req() req: any,
+  ) {
+    return this.usersService.rejectUser(id, req.user.userId, dto.reason);
+  }
+
+  @Patch(':id/account')
+  async editAccount(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: EditAccountDto,
+    @Req() req: any,
+  ) {
+    return this.usersService.editAccount(id, req.user.userId, dto);
+  }
+
+  @Patch(':id/role')
+  async changeRole(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: ChangeRoleDto,
+    @Req() req: any,
+  ) {
+    return this.usersService.changeRole(id, req.user.userId, dto);
   }
 
   @Patch(':id/deactivate')
@@ -70,7 +95,7 @@ export class UsersController {
   }
 
   @Patch(':id/reactivate')
-  async reactivateUser(@Param('id') id: string) {
-    return this.usersService.reactivateUser(id);
+  async reactivateUser(@Param('id') id: string, @Req() req: any) {
+    return this.usersService.reactivateUser(id, req.user.userId);
   }
 }
