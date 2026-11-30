@@ -1,7 +1,7 @@
-import { IsOptional, IsString } from 'class-validator';
+import { IsString, IsNotEmpty } from 'class-validator';
 
 export class RejectDto {
   @IsString()
-  @IsOptional()
-  reason?: string;
+  @IsNotEmpty({ message: 'A rejection reason is required.' })
+  reason: string;
 }

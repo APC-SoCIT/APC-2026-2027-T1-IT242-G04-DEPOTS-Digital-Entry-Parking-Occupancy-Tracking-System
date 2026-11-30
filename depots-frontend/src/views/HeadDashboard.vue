@@ -122,11 +122,7 @@
                       class="border border-gray-300 rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-[#1a3b5c]"
                     >
                       <option value="" disabled>Select role</option>
-                      <option value="student">Student</option>
-                      <option value="faculty">Faculty</option>
-                      <option value="staff">Staff</option>
-                      <option value="guard">Security Guard</option>
-                      <option value="bmo_user">BMO User</option>
+                      <option v-for="r in assignableRoles" :key="r.value" :value="r.value">{{ r.label }}</option>
                     </select>
                     <button
                       @click="approveUser(u.id)"
@@ -135,7 +131,7 @@
                     >
                       Approve
                     </button>
-                    <button @click="rejectUser(u.id)" class="bg-red-500 text-white px-3 py-1 rounded text-xs hover:bg-red-600">
+                    <button @click="openRejectModal(u)" class="bg-red-500 text-white px-3 py-1 rounded text-xs hover:bg-red-600">
                       Reject
                     </button>
                   </div>
@@ -149,8 +145,36 @@
         <div v-if="activeTab === 'approved'">
           <h2 class="text-lg font-bold text-[#1a3b5c] mb-4">Active Accounts</h2>
 
+          <!-- Search + role filter -->
+          <div class="flex flex-col md:flex-row gap-3 mb-3">
+            <input
+              v-model="searchQuery"
+              type="text"
+              placeholder="Search by name or APC ID"
+              class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+            />
+            <select
+              v-model="roleFilter"
+              class="md:w-56 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+            >
+              <option value="">All roles</option>
+              <option v-for="r in roleFilterOptions" :key="r.value" :value="r.value">{{ r.label }}</option>
+            </select>
+            <button
+              v-if="searchQuery || roleFilter"
+              @click="clearFilters"
+              class="px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200"
+            >
+              Clear
+            </button>
+          </div>
+          <p class="text-xs text-gray-500 mb-3">Showing {{ filteredApproved.length }} of {{ approvedUsers.length }}</p>
+
           <p v-if="approvedUsers.length === 0" class="text-gray-500 text-sm py-4 text-center">
             No active accounts yet.
+          </p>
+          <p v-else-if="filteredApproved.length === 0" class="text-gray-500 text-sm py-4 text-center">
+            No users match your search.
           </p>
 
           <div v-else class="overflow-x-auto">
@@ -159,34 +183,48 @@
                 <tr>
                   <th class="text-left px-3 py-2">Full Name</th>
                   <th class="text-left px-3 py-2">APC ID</th>
+                  <th class="text-left px-3 py-2">Contact</th>
                   <th class="text-left px-3 py-2">Role</th>
                   <th class="text-left px-3 py-2">Status</th>
                   <th class="text-left px-3 py-2">Last Login</th>
-                  <th class="text-left px-3 py-2">Approved By</th>
                   <th class="text-left px-3 py-2">Approved At</th>
-                  <th class="text-left px-3 py-2">Action</th>
+                  <th class="text-left px-3 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="u in approvedUsers" :key="u.id" class="border-b">
+                <tr v-for="u in filteredApproved" :key="u.id" class="border-b">
                   <td class="px-3 py-2 font-medium">{{ u.full_name }}</td>
                   <td class="px-3 py-2">{{ u.apc_id }}</td>
+                  <td class="px-3 py-2 text-xs text-gray-600">{{ u.contact_number || '—' }}</td>
                   <td class="px-3 py-2 capitalize">{{ formatRole(u.user_type) }}</td>
                   <td class="px-3 py-2">
                     <span class="inline-block bg-green-100 text-green-700 text-xs font-medium px-2 py-0.5 rounded-full">Active</span>
                   </td>
                   <td class="px-3 py-2 text-xs text-gray-500">{{ formatLastLogin(u.last_login_at) }}</td>
-                  <td class="px-3 py-2 text-xs text-gray-500">{{ truncateId(u.approved_by) }}</td>
                   <td class="px-3 py-2 text-xs text-gray-500">{{ formatDate(u.approved_at) }}</td>
                   <td class="px-3 py-2">
-                    <button
-                      v-if="canDeactivate(u)"
-                      @click="openDeactivateModal(u)"
-                      class="bg-red-500 text-white px-3 py-1 rounded text-xs hover:bg-red-600"
-                    >
-                      Deactivate
-                    </button>
-                    <span v-else class="text-gray-400 text-xs">—</span>
+                    <div class="flex flex-wrap gap-2">
+                      <button
+                        @click="openEditAccount(u)"
+                        class="bg-[#1a3b5c] text-white px-2 py-1 rounded text-xs hover:bg-[#15304a]"
+                      >
+                        Edit Account
+                      </button>
+                      <button
+                        v-if="canChangeRole(u)"
+                        @click="openEditRole(u)"
+                        class="bg-blue-600 text-white px-2 py-1 rounded text-xs hover:bg-blue-700"
+                      >
+                        Edit Role
+                      </button>
+                      <button
+                        v-if="canDeactivate(u)"
+                        @click="openDeactivateModal(u)"
+                        class="bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600"
+                      >
+                        Deactivate
+                      </button>
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -248,6 +286,156 @@
 
     </main>
 
+    <!-- Reject Modal -->
+    <div
+      v-if="showRejectModal"
+      class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+      @click.self="closeRejectModal"
+    >
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+        <h3 class="text-lg font-bold text-[#1a3b5c] mb-1">Reject Account Request</h3>
+        <p class="text-sm text-gray-600 mb-4">
+          You are about to reject
+          <span class="font-semibold">{{ rejectTarget?.full_name }}</span>
+          ({{ rejectTarget?.apc_id }}). They will see the reason when they try to log in.
+        </p>
+
+        <label class="block text-sm font-medium text-gray-700 mb-1">Reason *</label>
+        <select
+          v-model="rejectReason"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+        >
+          <option value="" disabled>Select a reason</option>
+          <option v-for="r in rejectReasons" :key="r.value" :value="r.value">{{ r.label }}</option>
+        </select>
+
+        <div class="mt-3">
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            {{ rejectReason === 'other' ? 'Please specify *' : 'Remarks (optional)' }}
+          </label>
+          <textarea
+            v-model="rejectNote"
+            rows="3"
+            maxlength="200"
+            placeholder="Type remarks..."
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+          ></textarea>
+          <p class="text-xs text-gray-400 text-right">{{ rejectNote.length }}/200</p>
+        </div>
+
+        <p v-if="rejectError" class="text-red-500 text-sm mt-2">{{ rejectError }}</p>
+
+        <div class="flex justify-end gap-3 mt-5">
+          <button @click="closeRejectModal" class="px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
+            Cancel
+          </button>
+          <button
+            @click="confirmReject"
+            :disabled="!canConfirmReject || rejectLoading"
+            class="px-4 py-2 text-sm rounded-lg bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {{ rejectLoading ? 'Rejecting...' : 'Confirm Rejection' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Account Modal -->
+    <div
+      v-if="showEditModal"
+      class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+      @click.self="closeEditModal"
+    >
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+        <h3 class="text-lg font-bold text-[#1a3b5c] mb-1">Edit Account</h3>
+        <p class="text-sm text-gray-600 mb-4">APC ID: {{ editTarget?.apc_id }}</p>
+
+        <label class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+        <input
+          v-model="editName"
+          type="text"
+          maxlength="100"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+        />
+        <p v-if="!editNameValid" class="text-red-500 text-xs mt-1">Full name must be 2 to 100 characters.</p>
+
+        <label class="block text-sm font-medium text-gray-700 mb-1 mt-3">Contact Number</label>
+        <input
+          v-model="editContact"
+          type="text"
+          maxlength="20"
+          placeholder="e.g. 0917 123 4567"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+        />
+        <p v-if="!editContactValid" class="text-red-500 text-xs mt-1">
+          Use digits, +, spaces, dashes or parentheses (7 to 20 characters).
+        </p>
+
+        <div class="mt-3">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+          <span class="inline-block bg-green-100 text-green-700 text-xs font-medium px-2 py-0.5 rounded-full">Active</span>
+          <p class="text-xs text-gray-500 mt-1">To change the status, use Deactivate (a reason is required).</p>
+        </div>
+
+        <p v-if="editError" class="text-red-500 text-sm mt-3">{{ editError }}</p>
+
+        <div class="flex justify-end gap-3 mt-5">
+          <button @click="closeEditModal" class="px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
+            Cancel
+          </button>
+          <button
+            @click="confirmEditAccount"
+            :disabled="!canSaveEdit || editLoading"
+            class="px-4 py-2 text-sm rounded-lg bg-[#1a3b5c] text-white hover:bg-[#15304a] disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {{ editLoading ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Role Modal -->
+    <div
+      v-if="showRoleModal"
+      class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+      @click.self="closeRoleModal"
+    >
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+        <h3 class="text-lg font-bold text-[#1a3b5c] mb-1">Edit Role</h3>
+        <p class="text-sm text-gray-600 mb-4">
+          <span class="font-semibold">{{ roleTarget?.full_name }}</span> ({{ roleTarget?.apc_id }}) is currently
+          <span class="font-semibold">{{ formatRole(roleTarget?.user_type) }}</span>.
+        </p>
+
+        <label class="block text-sm font-medium text-gray-700 mb-1">New Role *</label>
+        <select
+          v-model="newRole"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+        >
+          <option value="" disabled>Select a role</option>
+          <option v-for="r in assignableRoles" :key="r.value" :value="r.value">{{ r.label }}</option>
+        </select>
+        <p class="text-xs text-gray-500 mt-2">
+          The role changes right away. The BMO Admin role cannot be assigned here.
+        </p>
+
+        <p v-if="roleError" class="text-red-500 text-sm mt-3">{{ roleError }}</p>
+
+        <div class="flex justify-end gap-3 mt-5">
+          <button @click="closeRoleModal" class="px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
+            Cancel
+          </button>
+          <button
+            @click="confirmChangeRole"
+            :disabled="!canSaveRole || roleLoading"
+            class="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {{ roleLoading ? 'Saving...' : 'Change Role' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Deactivate Modal -->
     <div
       v-if="showDeactivateModal"
@@ -259,7 +447,7 @@
         <p class="text-sm text-gray-600 mb-4">
           You are about to deactivate
           <span class="font-semibold">{{ deactivateTarget?.full_name }}</span>
-          ({{ deactivateTarget?.apc_id }}). They will no longer be able to log in. Their history is kept
+          ({{ deactivateTarget?.apc_id }}). They will no longer be able to log in or use the system. Their history is kept
           and the account can be reactivated later.
         </p>
 
@@ -298,14 +486,14 @@
             :disabled="!canConfirmDeactivate || deactivateLoading"
             class="px-4 py-2 text-sm rounded-lg bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {{ deactivateLoading ? 'Deactivating...' : 'Deactivate' }}
+            {{ deactivateLoading ? 'Deactivating...' : 'Confirm Deactivation' }}
           </button>
         </div>
       </div>
     </div>
 
     <!-- Toast -->
-    <div v-if="toast" class="fixed bottom-6 right-6 bg-[#1a3b5c] text-white px-6 py-3 rounded-lg shadow-lg">
+    <div v-if="toast" class="fixed bottom-6 right-6 bg-[#1a3b5c] text-white px-6 py-3 rounded-lg shadow-lg z-50">
       {{ toast }}
     </div>
   </div>
@@ -323,6 +511,51 @@ const inactiveUsers = ref([])
 const activeTab = ref('pending')
 const toast = ref('')
 const selectedRoles = ref({})
+
+// Search + filter (Active Users tab)
+const searchQuery = ref('')
+const roleFilter = ref('')
+
+const assignableRoles = [
+  { value: 'student', label: 'Student' },
+  { value: 'faculty', label: 'Faculty' },
+  { value: 'staff', label: 'Staff' },
+  { value: 'guard', label: 'Security Guard' },
+  { value: 'bmo_user', label: 'BMO User' },
+]
+const roleFilterOptions = [...assignableRoles, { value: 'bmo_admin', label: 'BMO Admin' }]
+
+// Reject modal state
+const showRejectModal = ref(false)
+const rejectTarget = ref(null)
+const rejectReason = ref('')
+const rejectNote = ref('')
+const rejectError = ref('')
+const rejectLoading = ref(false)
+
+const rejectReasons = [
+  { value: 'unclear_id', label: 'APC ID is unclear or unreadable' },
+  { value: 'mismatch', label: 'Name or APC ID does not match the uploaded ID' },
+  { value: 'duplicate', label: 'Duplicate account' },
+  { value: 'not_member', label: 'Not a member of the APC community' },
+  { value: 'other', label: 'Other (please specify)' },
+]
+
+// Edit account modal state
+const contactPattern = /^[0-9+\-\s()]{7,20}$/
+const showEditModal = ref(false)
+const editTarget = ref(null)
+const editName = ref('')
+const editContact = ref('')
+const editError = ref('')
+const editLoading = ref(false)
+
+// Edit role modal state
+const showRoleModal = ref(false)
+const roleTarget = ref(null)
+const newRole = ref('')
+const roleError = ref('')
+const roleLoading = ref(false)
 
 // Deactivate modal state
 const showDeactivateModal = ref(false)
@@ -351,6 +584,46 @@ const totalGuards = computed(() =>
   approvedUsers.value.filter(u => u.user_type === 'guard').length
 )
 
+const filteredApproved = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return approvedUsers.value.filter(u => {
+    if (roleFilter.value && u.user_type !== roleFilter.value) return false
+    if (!q) return true
+    return (
+      (u.full_name || '').toLowerCase().includes(q) ||
+      (u.apc_id || '').toLowerCase().includes(q)
+    )
+  })
+})
+
+const canConfirmReject = computed(() => {
+  if (!rejectReason.value) return false
+  if (rejectReason.value === 'other' && rejectNote.value.trim().length < 3) return false
+  return true
+})
+
+const editNameValid = computed(() => {
+  const n = editName.value.trim()
+  return n.length >= 2 && n.length <= 100
+})
+const editContactValid = computed(() => {
+  const c = editContact.value.trim()
+  return c === '' || contactPattern.test(c)
+})
+const editChanged = computed(() => {
+  if (!editTarget.value) return false
+  return (
+    editName.value.trim() !== (editTarget.value.full_name || '') ||
+    editContact.value.trim() !== (editTarget.value.contact_number || '')
+  )
+})
+const canSaveEdit = computed(() => editNameValid.value && editContactValid.value && editChanged.value)
+
+const canSaveRole = computed(() => {
+  if (!newRole.value || !roleTarget.value) return false
+  return newRole.value !== roleTarget.value.user_type
+})
+
 const canConfirmDeactivate = computed(() => {
   if (!deactivateReason.value) return false
   if (deactivateReason.value === 'other' && deactivateNote.value.trim().length < 3) return false
@@ -362,6 +635,11 @@ const getToken = () => localStorage.getItem('depots_token')
 const showToast = (msg) => {
   toast.value = msg
   setTimeout(() => { toast.value = '' }, 3000)
+}
+
+const errorMessage = (data, fallback) => {
+  if (!data) return fallback
+  return Array.isArray(data.message) ? data.message.join(', ') : data.message || fallback
 }
 
 const fetchPending = async () => {
@@ -418,30 +696,183 @@ const approveUser = async (id) => {
       await fetchPending()
       await fetchApproved()
     } else {
-      const data = await res.json()
-      showToast(data.message || 'Failed to approve user.')
+      const data = await res.json().catch(() => ({}))
+      showToast(errorMessage(data, 'Failed to approve user.'))
     }
   } catch (err) {
     showToast('Failed to approve user.')
   }
 }
 
-const rejectUser = async (id) => {
+// ----- Reject (pending) -----
+const openRejectModal = (u) => {
+  rejectTarget.value = u
+  rejectReason.value = ''
+  rejectNote.value = ''
+  rejectError.value = ''
+  showRejectModal.value = true
+}
+
+const closeRejectModal = () => {
+  if (rejectLoading.value) return
+  showRejectModal.value = false
+  rejectTarget.value = null
+}
+
+const buildRejectReason = () => {
+  const found = rejectReasons.find(r => r.value === rejectReason.value)
+  const note = rejectNote.value.trim()
+  if (rejectReason.value === 'other') return `Other: ${note}`
+  return note ? `${found.label} — ${note}` : found.label
+}
+
+const confirmReject = async () => {
+  if (!canConfirmReject.value || !rejectTarget.value) return
+
+  rejectLoading.value = true
+  rejectError.value = ''
+
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/users/${id}/reject`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${getToken()}`,
-        'Content-Type': 'application/json',
+    const res = await fetch(
+      `${import.meta.env.VITE_API_URL}/api/users/${rejectTarget.value.id}/reject`,
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ reason: buildRejectReason() }),
       },
-      body: JSON.stringify({ reason: 'Rejected by BMO Admin' }),
-    })
-    if (res.ok) {
-      showToast('Account rejected.')
-      await fetchPending()
+    )
+    const data = await res.json().catch(() => ({}))
+
+    if (!res.ok) {
+      rejectError.value = errorMessage(data, 'Failed to reject user.')
+      return
     }
+
+    showToast('Account rejected.')
+    showRejectModal.value = false
+    rejectTarget.value = null
+    await fetchPending()
   } catch (err) {
-    showToast('Failed to reject user.')
+    rejectError.value = 'Server error. Please try again.'
+  } finally {
+    rejectLoading.value = false
+  }
+}
+
+// ----- Edit account -----
+const openEditAccount = (u) => {
+  editTarget.value = u
+  editName.value = u.full_name || ''
+  editContact.value = u.contact_number || ''
+  editError.value = ''
+  showEditModal.value = true
+}
+
+const closeEditModal = () => {
+  if (editLoading.value) return
+  showEditModal.value = false
+  editTarget.value = null
+}
+
+const confirmEditAccount = async () => {
+  if (!canSaveEdit.value || !editTarget.value) return
+
+  editLoading.value = true
+  editError.value = ''
+
+  try {
+    const res = await fetch(
+      `${import.meta.env.VITE_API_URL}/api/users/${editTarget.value.id}/account`,
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          full_name: editName.value.trim(),
+          contact_number: editContact.value.trim(),
+        }),
+      },
+    )
+    const data = await res.json().catch(() => ({}))
+
+    if (!res.ok) {
+      editError.value = errorMessage(data, 'Failed to update account.')
+      return
+    }
+
+    // If the admin edited their own name, keep the header in sync
+    if (editTarget.value.id === currentUser.value.id) {
+      currentUser.value = { ...currentUser.value, full_name: data.user.full_name }
+      localStorage.setItem('depots_user', JSON.stringify(currentUser.value))
+    }
+
+    showToast('Account updated.')
+    showEditModal.value = false
+    editTarget.value = null
+    await fetchApproved()
+  } catch (err) {
+    editError.value = 'Server error. Please try again.'
+  } finally {
+    editLoading.value = false
+  }
+}
+
+// ----- Edit role -----
+const canChangeRole = (u) => {
+  return u.user_type !== 'bmo_admin' && u.id !== currentUser.value.id
+}
+
+const openEditRole = (u) => {
+  roleTarget.value = u
+  newRole.value = ''
+  roleError.value = ''
+  showRoleModal.value = true
+}
+
+const closeRoleModal = () => {
+  if (roleLoading.value) return
+  showRoleModal.value = false
+  roleTarget.value = null
+}
+
+const confirmChangeRole = async () => {
+  if (!canSaveRole.value || !roleTarget.value) return
+
+  roleLoading.value = true
+  roleError.value = ''
+
+  try {
+    const res = await fetch(
+      `${import.meta.env.VITE_API_URL}/api/users/${roleTarget.value.id}/role`,
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ role: newRole.value }),
+      },
+    )
+    const data = await res.json().catch(() => ({}))
+
+    if (!res.ok) {
+      roleError.value = errorMessage(data, 'Failed to change role.')
+      return
+    }
+
+    showToast(data.message || 'Role changed.')
+    showRoleModal.value = false
+    roleTarget.value = null
+    await fetchApproved()
+  } catch (err) {
+    roleError.value = 'Server error. Please try again.'
+  } finally {
+    roleLoading.value = false
   }
 }
 
@@ -489,9 +920,7 @@ const confirmDeactivate = async () => {
     const data = await res.json().catch(() => ({}))
 
     if (!res.ok) {
-      deactivateError.value = Array.isArray(data.message)
-        ? data.message.join(', ')
-        : data.message || 'Failed to deactivate user.'
+      deactivateError.value = errorMessage(data, 'Failed to deactivate user.')
       return
     }
 
@@ -521,11 +950,16 @@ const reactivateUser = async (u) => {
       await fetchInactive()
     } else {
       const data = await res.json().catch(() => ({}))
-      showToast(data.message || 'Failed to reactivate user.')
+      showToast(errorMessage(data, 'Failed to reactivate user.'))
     }
   } catch (err) {
     showToast('Failed to reactivate user.')
   }
+}
+
+const clearFilters = () => {
+  searchQuery.value = ''
+  roleFilter.value = ''
 }
 
 const handleLogout = () => {
@@ -551,11 +985,6 @@ const formatDate = (dateStr) => {
 const formatDateTime = (dateStr) => {
   if (!dateStr) return '-'
   return new Date(dateStr).toLocaleString()
-}
-
-const truncateId = (id) => {
-  if (!id) return '-'
-  return id.substring(0, 8) + '...'
 }
 
 // "3 days, 4 hrs" / "5 hrs, 12 min" / "20 min"
