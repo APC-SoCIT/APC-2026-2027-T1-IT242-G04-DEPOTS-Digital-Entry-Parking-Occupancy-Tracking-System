@@ -8,6 +8,7 @@ import { UsersModule } from './users/users.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
 import { ReportsModule } from './reports/reports.module';
 import { RfidModule } from './rfid/rfid.module'; // <-- ADDED
+import { SlotsModule } from './slots/slots.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { RfidModule } from './rfid/rfid.module'; // <-- ADDED
     VehiclesModule,
     ReportsModule,
     RfidModule, // <-- ADDED
+    SlotsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
