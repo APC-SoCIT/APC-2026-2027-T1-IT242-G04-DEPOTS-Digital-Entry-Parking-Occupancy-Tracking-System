@@ -7,8 +7,10 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
 import { ReportsModule } from './reports/reports.module';
-import { RfidModule } from './rfid/rfid.module'; // <-- ADDED
+import { RfidModule } from './rfid/rfid.module';
 import { SlotsModule } from './slots/slots.module';
+import { VisitorsModule } from './visitors/visitors.module';
+import { GateModule } from './gate/gate.module';
 
 @Module({
   imports: [
@@ -18,8 +20,10 @@ import { SlotsModule } from './slots/slots.module';
     UsersModule,
     VehiclesModule,
     ReportsModule,
-    RfidModule, // <-- ADDED
+    RfidModule,
     SlotsModule,
+    VisitorsModule,
+    GateModule,
   ],
   controllers: [AppController],
   providers: [AppService],

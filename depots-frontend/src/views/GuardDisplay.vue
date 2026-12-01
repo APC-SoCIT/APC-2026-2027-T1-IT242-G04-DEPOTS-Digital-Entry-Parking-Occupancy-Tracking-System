@@ -15,6 +15,14 @@
       </div>
     </header>
 
+    <!-- BARRIER OPEN banner -->
+    <div
+      v-if="barrierState === 'open'"
+      class="bg-amber-500 text-black text-center py-3 px-6 font-bold tracking-wide"
+    >
+      BARRIER OPEN — EMERGENCY OVERRIDE ({{ overrideReasonLabel(barrierReason) }})
+    </div>
+
     <!-- PARKING FULL banner -->
     <div
       v-if="isParkingFull"
@@ -26,12 +34,32 @@
     <main class="flex-1 p-6">
 
       <!-- SIMULATION BOX (For Testing) -->
-      <div class="mb-6 p-4 bg-yellow-900 bg-opacity-40 border border-yellow-600 rounded-lg shadow-sm">
-        <p class="text-sm text-yellow-300 font-bold mb-2">🛠️ Hardware Simulation (For Testing Only)</p>
-        <div class="flex gap-3">
-          <input v-model="simCardUid" type="text" placeholder="Enter Card UID (e.g., 12345678)" class="flex-1 border border-yellow-600 rounded-lg px-4 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-yellow-500" />
+      <div class="mb-6 p-4 bg-yellow-900 bg-opacity-40 border border-yellow-600 rounded-lg shadow-sm space-y-3">
+        <p class="text-sm text-yellow-300 font-bold">🛠️ Hardware Simulation (For Testing Only)</p>
+
+        <div class="flex flex-col md:flex-row gap-3">
+          <input
+            v-model="simCardUid"
+            @keyup.enter="simulateTap"
+            type="text"
+            placeholder="Gate tap: card UID (registered user or visitor card)"
+            class="flex-1 border border-yellow-600 rounded-lg px-4 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-yellow-500"
+          />
           <button @click="simulateTap" class="bg-yellow-500 text-black px-6 py-2 rounded-lg text-sm font-bold hover:bg-yellow-400 transition">
             Simulate Gate Tap
+          </button>
+        </div>
+
+        <div class="flex flex-col md:flex-row gap-3">
+          <input
+            v-model="simExitId"
+            @keyup.enter="simulateExit"
+            type="text"
+            placeholder="Exit: plate number or card UID (e.g., ABC 1234)"
+            class="flex-1 border border-yellow-600 rounded-lg px-4 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-yellow-500"
+          />
+          <button @click="simulateExit" class="bg-blue-500 text-white px-6 py-2 rounded-lg text-sm font-bold hover:bg-blue-400 transition">
+            Simulate Exit
           </button>
         </div>
       </div>
@@ -86,42 +114,102 @@
             <span class="flex items-center gap-1"><span class="w-4 h-4 bg-blue-500 rounded"></span> Unavailable</span>
             <span class="flex items-center gap-1"><span class="w-4 h-4 bg-gray-500 rounded"></span> Unknown</span>
           </div>
-          <p class="text-xs text-slate-400 mt-2">Click a slot to see its status or manage it. The map refreshes every 5 seconds.</p>
+          <p class="text-xs text-slate-400 mt-2">Click a slot to see its status or manage it. The page refreshes every 5 seconds.</p>
         </div>
 
-        <!-- Visitor Registration -->
-        <div class="bg-[#1a3b5c] rounded-lg shadow p-4">
-          <h2 class="text-lg font-semibold mb-3">Log Arriving Visitor</h2>
-          <form @submit.prevent="handleRegisterVisitor" class="space-y-3">
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Visitor Name</label>
-              <input v-model="visitorForm.name" type="text" placeholder="e.g. Juan Dela Cruz"
-                class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white" />
+        <!-- Right column -->
+        <div class="space-y-6">
+
+          <!-- Emergency Override -->
+          <div class="bg-[#1a3b5c] rounded-lg shadow p-4">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-lg font-semibold">Emergency Override</h2>
+              <span
+                :class="barrierState === 'open' ? 'bg-red-600' : 'bg-green-700'"
+                class="text-xs px-3 py-1 rounded font-bold"
+              >
+                Barrier: {{ barrierState === 'open' ? 'OPEN' : 'CLOSED' }}
+              </span>
             </div>
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Plate Number</label>
-              <input v-model="visitorForm.plate_number" type="text" placeholder="e.g. ABC 1234"
-                class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white" />
+
+            <div v-if="barrierState === 'open'" class="space-y-3">
+              <p class="text-sm text-slate-200">
+                Opened for: <span class="font-semibold">{{ overrideReasonLabel(barrierReason) }}</span>
+              </p>
+              <p class="text-xs text-slate-400">Since {{ formatDateTime(barrierSince) }}</p>
+              <button
+                @click="openOverrideConfirm('close')"
+                class="w-full bg-white text-[#0f2338] font-semibold py-2 rounded-lg hover:bg-slate-200 transition"
+              >
+                Close Barrier
+              </button>
             </div>
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Purpose</label>
-              <select v-model="visitorForm.purpose"
-                class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white">
-                <option value="">Select purpose</option>
-                <option value="Meeting">Meeting</option>
-                <option value="Delivery">Delivery</option>
-                <option value="Guest">Guest</option>
-                <option value="Other">Other</option>
-              </select>
+
+            <div v-else class="space-y-3">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Reason *</label>
+                <select
+                  v-model="overrideReason"
+                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white"
+                >
+                  <option value="" disabled>Select a reason</option>
+                  <option v-for="r in overrideReasons" :key="r.value" :value="r.value">{{ r.label }}</option>
+                </select>
+              </div>
+              <button
+                @click="openOverrideConfirm('open')"
+                :disabled="!overrideReason"
+                class="w-full bg-red-500 text-white font-semibold py-2 rounded-lg hover:bg-red-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Open Barrier
+              </button>
             </div>
-            <button type="submit" :disabled="visitorLoading"
-              class="w-full bg-white text-[#0f2338] font-semibold py-2 rounded-lg hover:bg-slate-200 transition disabled:opacity-50">
-              {{ visitorLoading ? 'Submitting...' : 'Give Temporary Card' }}
-            </button>
-            <p v-if="visitorError" class="text-red-400 text-xs text-center">{{ visitorError }}</p>
-            <p v-if="visitorSuccess" class="text-green-400 text-xs text-center">{{ visitorSuccess }}</p>
-          </form>
-          <p class="text-xs text-slate-400 mt-3 text-center">Card is for barrier access only — no data stored on the card.</p>
+
+            <p class="text-xs text-slate-400 mt-3">
+              The barrier is a simulated state for now. Every override is saved with your account and the time.
+            </p>
+          </div>
+
+          <!-- Visitor Registration -->
+          <div class="bg-[#1a3b5c] rounded-lg shadow p-4">
+            <h2 class="text-lg font-semibold mb-3">Log Arriving Visitor</h2>
+            <form @submit.prevent="handleRegisterVisitor" class="space-y-3">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Visitor Name</label>
+                <input v-model="visitorForm.name" type="text" placeholder="e.g. Juan Dela Cruz"
+                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Plate Number</label>
+                <input v-model="visitorForm.plate_number" type="text" placeholder="e.g. ABC 1234"
+                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Purpose</label>
+                <select v-model="visitorForm.purpose"
+                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white">
+                  <option value="">Select purpose</option>
+                  <option value="Meeting">Meeting</option>
+                  <option value="Delivery">Delivery</option>
+                  <option value="Guest">Guest</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Temporary Card UID</label>
+                <input v-model="visitorForm.temp_card_uid" type="text" placeholder="e.g. VIS-0001"
+                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white" />
+              </div>
+              <button type="submit" :disabled="visitorLoading"
+                class="w-full bg-white text-[#0f2338] font-semibold py-2 rounded-lg hover:bg-slate-200 transition disabled:opacity-50">
+                {{ visitorLoading ? 'Submitting...' : 'Give Temporary Card' }}
+              </button>
+              <p v-if="visitorError" class="text-red-400 text-xs text-center">{{ visitorError }}</p>
+              <p v-if="visitorSuccess" class="text-green-400 text-xs text-center">{{ visitorSuccess }}</p>
+            </form>
+            <p class="text-xs text-slate-400 mt-3 text-center">Card is for barrier access only — no data stored on the card.</p>
+          </div>
+
         </div>
 
       </div>
@@ -135,21 +223,21 @@
         </p>
 
         <ul v-else class="divide-y divide-slate-700">
-          <li v-for="v in recentVisitors" :key="v.id" class="py-3 flex justify-between items-center">
+          <li v-for="v in recentVisitors" :key="v.id" class="py-3 flex justify-between items-center gap-4">
             <div>
               <p class="font-medium">{{ v.name }}</p>
               <p class="text-xs text-slate-400">{{ v.plate_number }} — {{ v.purpose }}</p>
-              <p class="text-xs text-slate-500">{{ formatTime(v.entry_time) }}</p>
+              <p class="text-xs text-slate-500">Card {{ v.temp_card_uid }} · {{ formatTime(v.entry_time) }}</p>
             </div>
             <div class="flex items-center gap-3">
               <span
-                :class="v.card_returned ? 'bg-green-600' : 'bg-yellow-600'"
+                :class="visitorStatus(v).cls"
                 class="text-xs px-3 py-1 rounded text-white font-medium"
               >
-                {{ v.card_returned ? 'Returned' : 'Active' }}
+                {{ visitorStatus(v).label }}
               </span>
               <button
-                v-if="!v.card_returned"
+                v-if="!v.card_returned && !v.is_inside"
                 @click="returnCard(v.id)"
                 class="bg-white text-[#0f2338] text-xs px-3 py-1 rounded hover:bg-slate-200 transition font-medium"
               >
@@ -292,13 +380,75 @@
       </div>
     </div>
 
-    <!-- GATE TAP POPUP MODAL -->
+    <!-- EMERGENCY OVERRIDE CONFIRM -->
+    <div
+      v-if="showOverrideConfirm"
+      class="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50"
+      @click.self="closeOverrideConfirm"
+    >
+      <div class="bg-white text-gray-800 rounded-xl shadow-2xl w-full max-w-sm p-6">
+        <h3 class="text-lg font-bold text-[#1a3b5c] mb-2">
+          {{ overrideAction === 'open' ? 'Open the barrier?' : 'Close the barrier?' }}
+        </h3>
+        <p v-if="overrideAction === 'open'" class="text-sm text-gray-600">
+          The barrier will be opened for
+          <span class="font-semibold">{{ overrideReasonLabel(overrideReason) }}</span>.
+          This is saved with your account and the time.
+        </p>
+        <p v-else class="text-sm text-gray-600">
+          The barrier will return to its normal closed state. This is also saved in the log.
+        </p>
+        <p v-if="overrideError" class="text-red-500 text-sm mt-3">{{ overrideError }}</p>
+        <div class="flex justify-end gap-3 mt-5">
+          <button @click="closeOverrideConfirm" class="px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
+            Cancel
+          </button>
+          <button
+            @click="confirmOverride"
+            :disabled="overrideLoading"
+            :class="overrideAction === 'open' ? 'bg-red-500 hover:bg-red-600' : 'bg-[#1a3b5c] hover:bg-[#15304a]'"
+            class="px-4 py-2 text-sm rounded-lg text-white disabled:opacity-50"
+          >
+            {{ overrideLoading ? 'Saving...' : (overrideAction === 'open' ? 'Open Barrier' : 'Close Barrier') }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GATE POPUP MODAL -->
     <div v-if="showPopup" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
 
       <!-- Access denied: parking full -->
       <div v-if="popupType === 'full'" class="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full text-center border-t-8 border-red-600">
         <h2 class="text-4xl font-black text-red-600 mb-2">PARKING FULL</h2>
         <p class="text-gray-600 text-lg">Entry is blocked. No slots are available.</p>
+      </div>
+
+      <!-- Exit recorded -->
+      <div v-else-if="popupType === 'exit'" class="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full text-center border-t-8 border-blue-500">
+        <h2 class="text-3xl font-bold text-blue-600 mb-2">EXIT RECORDED</h2>
+        <p class="text-gray-500 mb-6">Have a safe trip.</p>
+
+        <div class="bg-gray-100 rounded-lg p-4 mb-4">
+          <p class="text-2xl font-bold text-[#1a3b5c]">{{ popupData.full_name }}</p>
+          <p v-if="popupData.is_visitor" class="text-sm text-gray-500 mt-1">Visitor</p>
+        </div>
+
+        <div class="border-t border-gray-300 pt-4">
+          <p class="text-sm text-gray-500">Vehicle Plate</p>
+          <p class="text-4xl font-black text-[#1a3b5c]">{{ popupData.plate_number }}</p>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <div class="bg-blue-50 border border-blue-200 rounded-lg py-2">
+            <p class="text-xs text-blue-700">Slot Freed</p>
+            <p class="text-xl font-bold text-blue-700">{{ popupData.slot_label || '—' }}</p>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg py-2">
+            <p class="text-xs text-blue-700">Time Inside</p>
+            <p class="text-xl font-bold text-blue-700">{{ formatMinutes(popupData.duration_minutes) }}</p>
+          </div>
+        </div>
       </div>
 
       <!-- Access granted -->
@@ -309,7 +459,8 @@
         <div class="bg-gray-100 rounded-lg p-4 mb-6">
           <p class="text-2xl font-bold text-[#1a3b5c]">{{ popupData.full_name }}</p>
           <p class="text-lg font-medium text-gray-700 capitalize">{{ formatRole(popupData.role) }}</p>
-          <p class="text-sm text-gray-500 mt-2">APC ID: {{ popupData.apc_id }}</p>
+          <p v-if="popupData.is_visitor" class="text-sm text-gray-500 mt-2">Purpose: {{ popupData.purpose }}</p>
+          <p v-else class="text-sm text-gray-500 mt-2">APC ID: {{ popupData.apc_id }}</p>
         </div>
 
         <div class="border-t border-gray-300 pt-4">
@@ -338,57 +489,12 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 const currentUser = ref({})
-const recentVisitors = ref([])
-const visitorForm = ref({ name: '', plate_number: '', purpose: '' })
-const visitorError = ref('')
-const visitorSuccess = ref('')
-const visitorLoading = ref(false)
 const toast = ref('')
-
-// POPUP & SIMULATION STATES
-const showPopup = ref(false)
-const popupType = ref('granted') // 'granted' | 'full'
-const popupData = ref({})
-const simCardUid = ref('')
-
-// SLOT STATES (loaded from the backend)
-const slots = ref([])
-const summary = ref({ total: 0, available: 0, occupied: 0, unavailable: 0 })
-const slotsLoading = ref(true)
-const slotsError = ref('')
-let slotTimer = null
-
-// Popover + modals
-const popoverSlotId = ref(null)
-const popoverStyle = ref({})
-const showUnavailableModal = ref(false)
-const unavailableReason = ref('')
-const unavailableNote = ref('')
-const unavailableError = ref('')
-const unavailableLoading = ref(false)
-const showClearConfirm = ref(false)
-const clearError = ref('')
-const clearLoading = ref(false)
-
-const unavailableReasons = [
-  { value: 'maintenance', label: 'Maintenance' },
-  { value: 'reserved_event', label: 'Reserved Event' },
-  { value: 'other', label: 'Other (please specify)' },
-]
-
-const activeCards = computed(() => recentVisitors.value.filter(v => !v.card_returned).length)
-const isParkingFull = computed(() => summary.value.total > 0 && summary.value.available === 0)
-const popoverSlot = computed(() => slots.value.find(s => s.id === popoverSlotId.value) || null)
-
-const canConfirmUnavailable = computed(() => {
-  if (!unavailableReason.value) return false
-  if (unavailableReason.value === 'other' && unavailableNote.value.trim().length < 3) return false
-  return true
-})
 
 const API = import.meta.env.VITE_API_URL
 const getToken = () => localStorage.getItem('depots_token')
 const authHeaders = () => ({ Authorization: `Bearer ${getToken()}` })
+const jsonHeaders = () => ({ ...authHeaders(), 'Content-Type': 'application/json' })
 
 const showToast = (msg) => {
   toast.value = msg
@@ -400,7 +506,28 @@ const errorMessage = (data, fallback) => {
   return Array.isArray(data.message) ? data.message.join(', ') : data.message || fallback
 }
 
+// ----- Gate popup (granted / full / exit) -----
+const showPopup = ref(false)
+const popupType = ref('granted') // 'granted' | 'full' | 'exit'
+const popupData = ref({})
+let popupTimer = null
+
+const showGatePopup = (type, data) => {
+  popupType.value = type
+  popupData.value = data || {}
+  showPopup.value = true
+  if (popupTimer) clearTimeout(popupTimer)
+  popupTimer = setTimeout(() => { showPopup.value = false }, 4000)
+}
+
 // ----- Slots -----
+const slots = ref([])
+const summary = ref({ total: 0, available: 0, occupied: 0, unavailable: 0 })
+const slotsLoading = ref(true)
+const slotsError = ref('')
+
+const isParkingFull = computed(() => summary.value.total > 0 && summary.value.available === 0)
+
 const fetchSlots = async () => {
   try {
     const res = await fetch(`${API}/api/slots`, { headers: authHeaders() })
@@ -436,6 +563,32 @@ const slotClass = (slot) => {
   }[state]
 }
 
+// ----- Slot popover + mark unavailable + clear override -----
+const popoverSlotId = ref(null)
+const popoverStyle = ref({})
+const popoverSlot = computed(() => slots.value.find(s => s.id === popoverSlotId.value) || null)
+
+const showUnavailableModal = ref(false)
+const unavailableReason = ref('')
+const unavailableNote = ref('')
+const unavailableError = ref('')
+const unavailableLoading = ref(false)
+const showClearConfirm = ref(false)
+const clearError = ref('')
+const clearLoading = ref(false)
+
+const unavailableReasons = [
+  { value: 'maintenance', label: 'Maintenance' },
+  { value: 'reserved_event', label: 'Reserved Event' },
+  { value: 'other', label: 'Other (please specify)' },
+]
+
+const canConfirmUnavailable = computed(() => {
+  if (!unavailableReason.value) return false
+  if (unavailableReason.value === 'other' && unavailableNote.value.trim().length < 3) return false
+  return true
+})
+
 const unavailableReasonLabel = (value) => {
   const found = unavailableReasons.find(r => r.value === value)
   return found ? found.label : (value || '—')
@@ -459,7 +612,6 @@ const closePopover = () => {
   popoverSlotId.value = null
 }
 
-// Mark Unavailable
 const openUnavailableModal = () => {
   unavailableReason.value = ''
   unavailableNote.value = ''
@@ -481,7 +633,7 @@ const confirmUnavailable = async () => {
   try {
     const res = await fetch(`${API}/api/slots/${popoverSlot.value.id}/unavailable`, {
       method: 'PATCH',
-      headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+      headers: jsonHeaders(),
       body: JSON.stringify({
         reason: unavailableReason.value,
         note: unavailableReason.value === 'other' ? unavailableNote.value.trim() : undefined,
@@ -491,7 +643,6 @@ const confirmUnavailable = async () => {
 
     if (!res.ok) {
       unavailableError.value = errorMessage(data, 'Failed to mark slot unavailable.')
-      // The slot may have changed (for example, it just became occupied)
       await fetchSlots()
       return
     }
@@ -507,7 +658,6 @@ const confirmUnavailable = async () => {
   }
 }
 
-// Clear Override
 const openClearConfirm = () => {
   clearError.value = ''
   showClearConfirm.value = true
@@ -548,9 +698,13 @@ const confirmClear = async () => {
   }
 }
 
-// ----- SIMULATION LOGIC -----
+// ----- Simulation: gate tap + exit -----
+const simCardUid = ref('')
+const simExitId = ref('')
+
 const simulateTap = async () => {
-  if (!simCardUid.value) {
+  const uid = simCardUid.value.trim()
+  if (!uid) {
     alert('Please enter a card UID.')
     return
   }
@@ -559,29 +713,19 @@ const simulateTap = async () => {
     const res = await fetch(`${API}/api/rfid/gate-tap`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cardUid: simCardUid.value })
+      body: JSON.stringify({ cardUid: uid })
     })
 
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
 
     if (res.ok && data.parking_full) {
-      popupType.value = 'full'
-      popupData.value = {}
-      showPopup.value = true
       simCardUid.value = ''
-      await fetchSlots()
-      setTimeout(() => { showPopup.value = false }, 4000)
+      showGatePopup('full', {})
+      await refreshData()
     } else if (res.ok && data.valid) {
-      popupType.value = 'granted'
-      popupData.value = data.user
-      showPopup.value = true
       simCardUid.value = ''
-      await fetchSlots()
-
-      // Hide popup after 4 seconds
-      setTimeout(() => {
-        showPopup.value = false
-      }, 4000)
+      showGatePopup('granted', data.user)
+      await refreshData()
     } else {
       alert(errorMessage(data, 'Invalid or Unregistered Card'))
     }
@@ -591,37 +735,175 @@ const simulateTap = async () => {
   }
 }
 
-const formatRole = (role) => {
-  if (!role) return 'N/A'
-  if (role === 'bmo_user') return 'BMO User'
-  if (role === 'guard') return 'Security Guard'
-  return role
+const simulateExit = async () => {
+  const id = simExitId.value.trim()
+  if (!id) {
+    alert('Please enter a plate number or card UID.')
+    return
+  }
+
+  try {
+    const res = await fetch(`${API}/api/gate/exit`, {
+      method: 'POST',
+      headers: jsonHeaders(),
+      body: JSON.stringify({ identifier: id })
+    })
+
+    const data = await res.json().catch(() => ({}))
+
+    if (res.ok && data.exit) {
+      simExitId.value = ''
+      showGatePopup('exit', data.exit)
+      await refreshData()
+    } else {
+      alert(errorMessage(data, 'Could not record the exit.'))
+    }
+  } catch (err) {
+    console.error(err)
+    alert('Error connecting to backend')
+  }
+}
+
+// ----- Emergency override -----
+const barrierState = ref('closed')
+const barrierSince = ref(null)
+const barrierReason = ref(null)
+const overrideReason = ref('')
+const showOverrideConfirm = ref(false)
+const overrideAction = ref('open')
+const overrideLoading = ref(false)
+const overrideError = ref('')
+
+const overrideReasons = [
+  { value: 'emergency', label: 'Emergency' },
+  { value: 'hardware_failure', label: 'Hardware Failure' },
+  { value: 'vip_access', label: 'VIP Access' },
+]
+
+const overrideReasonLabel = (value) => {
+  const found = overrideReasons.find(r => r.value === value)
+  return found ? found.label : (value || '—')
+}
+
+const fetchBarrier = async () => {
+  try {
+    const res = await fetch(`${API}/api/gate/barrier-state`, { headers: authHeaders() })
+    if (res.ok) {
+      const data = await res.json()
+      barrierState.value = data.state
+      barrierSince.value = data.since
+      barrierReason.value = data.reason
+    }
+  } catch (err) {
+    console.error('Failed to fetch barrier state:', err)
+  }
+}
+
+const openOverrideConfirm = (action) => {
+  overrideAction.value = action
+  overrideError.value = ''
+  showOverrideConfirm.value = true
+}
+
+const closeOverrideConfirm = () => {
+  if (overrideLoading.value) return
+  showOverrideConfirm.value = false
+}
+
+const confirmOverride = async () => {
+  overrideLoading.value = true
+  overrideError.value = ''
+
+  try {
+    const res = await fetch(`${API}/api/gate/emergency-override`, {
+      method: 'POST',
+      headers: jsonHeaders(),
+      body: JSON.stringify({
+        action: overrideAction.value,
+        reason: overrideAction.value === 'open' ? overrideReason.value : undefined,
+      }),
+    })
+    const data = await res.json().catch(() => ({}))
+
+    if (!res.ok) {
+      overrideError.value = errorMessage(data, 'Failed to apply the override.')
+      return
+    }
+
+    showToast(data.message || 'Done.')
+    showOverrideConfirm.value = false
+    overrideReason.value = ''
+    await fetchBarrier()
+  } catch (err) {
+    overrideError.value = 'Server error. Please try again.'
+  } finally {
+    overrideLoading.value = false
+  }
+}
+
+// ----- Visitors -----
+const recentVisitors = ref([])
+const visitorForm = ref({ name: '', plate_number: '', purpose: '', temp_card_uid: '' })
+const visitorError = ref('')
+const visitorSuccess = ref('')
+const visitorLoading = ref(false)
+
+const activeCards = computed(() => recentVisitors.value.filter(v => !v.card_returned).length)
+
+const fetchVisitors = async () => {
+  try {
+    const res = await fetch(`${API}/api/visitors`, { headers: authHeaders() })
+    if (res.ok) recentVisitors.value = await res.json()
+  } catch (err) {
+    console.error('Failed to fetch visitors:', err)
+  }
+}
+
+const visitorStatus = (v) => {
+  if (v.card_returned) return { label: 'Returned', cls: 'bg-green-600' }
+  if (v.is_inside) return { label: 'Inside', cls: 'bg-blue-600' }
+  if (v.exit_time) return { label: 'Exited', cls: 'bg-slate-500' }
+  return { label: 'Card issued', cls: 'bg-yellow-600' }
 }
 
 const handleRegisterVisitor = async () => {
   visitorError.value = ''
   visitorSuccess.value = ''
 
-  if (!visitorForm.value.name || !visitorForm.value.plate_number || !visitorForm.value.purpose) {
+  const f = visitorForm.value
+  if (!f.name.trim() || !f.plate_number.trim() || !f.purpose || !f.temp_card_uid.trim()) {
     visitorError.value = 'Please fill in all fields.'
+    return
+  }
+  if (!/^[A-Za-z0-9:_-]{4,64}$/.test(f.temp_card_uid.trim())) {
+    visitorError.value = 'Card UID must be 4 to 64 characters (letters, numbers, - _ :).'
     return
   }
 
   visitorLoading.value = true
 
   try {
-    const newVisitor = {
-      id: Date.now().toString(),
-      name: visitorForm.value.name,
-      plate_number: visitorForm.value.plate_number,
-      purpose: visitorForm.value.purpose,
-      entry_time: new Date().toISOString(),
-      card_returned: false,
+    const res = await fetch(`${API}/api/visitors`, {
+      method: 'POST',
+      headers: jsonHeaders(),
+      body: JSON.stringify({
+        name: f.name.trim(),
+        plate_number: f.plate_number.trim(),
+        purpose: f.purpose,
+        temp_card_uid: f.temp_card_uid.trim(),
+      }),
+    })
+    const data = await res.json().catch(() => ({}))
+
+    if (!res.ok) {
+      visitorError.value = errorMessage(data, 'Failed to register visitor.')
+      return
     }
-    recentVisitors.value.unshift(newVisitor)
-    visitorSuccess.value = 'Temporary card issued successfully.'
+
+    visitorSuccess.value = data.message || 'Temporary card issued successfully.'
     showToast('Visitor registered.')
-    visitorForm.value = { name: '', plate_number: '', purpose: '' }
+    visitorForm.value = { name: '', plate_number: '', purpose: '', temp_card_uid: '' }
+    await fetchVisitors()
   } catch (err) {
     visitorError.value = 'Failed to register visitor.'
   } finally {
@@ -629,18 +911,39 @@ const handleRegisterVisitor = async () => {
   }
 }
 
-const returnCard = (id) => {
-  const visitor = recentVisitors.value.find(v => v.id === id)
-  if (visitor) {
-    visitor.card_returned = true
-    showToast('Card returned.')
+const returnCard = async (id) => {
+  try {
+    const res = await fetch(`${API}/api/visitors/${id}/return`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+    })
+    const data = await res.json().catch(() => ({}))
+
+    if (res.ok) {
+      showToast('Card returned.')
+      await fetchVisitors()
+    } else {
+      showToast(errorMessage(data, 'Failed to return card.'))
+      await fetchVisitors()
+    }
+  } catch (err) {
+    showToast('Failed to return card.')
   }
 }
 
-const handleLogout = () => {
-  localStorage.removeItem('depots_token')
-  localStorage.removeItem('depots_user')
-  router.push('/login')
+// ----- Refresh everything -----
+const refreshData = async () => {
+  await Promise.all([fetchSlots(), fetchVisitors(), fetchBarrier()])
+}
+
+let refreshTimer = null
+
+// ----- Formatting helpers -----
+const formatRole = (role) => {
+  if (!role) return 'N/A'
+  if (role === 'bmo_user') return 'BMO User'
+  if (role === 'guard') return 'Security Guard'
+  return role
 }
 
 const formatTime = (dateStr) => {
@@ -653,14 +956,30 @@ const formatDateTime = (dateStr) => {
   return new Date(dateStr).toLocaleString()
 }
 
+const formatMinutes = (mins) => {
+  if (mins === null || mins === undefined) return '-'
+  if (mins < 1) return 'under 1 min'
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  if (h > 0) return `${h} hr ${m} min`
+  return `${m} min`
+}
+
+const handleLogout = () => {
+  localStorage.removeItem('depots_token')
+  localStorage.removeItem('depots_user')
+  router.push('/login')
+}
+
 onMounted(() => {
   const stored = localStorage.getItem('depots_user')
   if (stored) currentUser.value = JSON.parse(stored)
-  fetchSlots()
-  slotTimer = setInterval(fetchSlots, 5000)
+  refreshData()
+  refreshTimer = setInterval(refreshData, 5000)
 })
 
 onUnmounted(() => {
-  if (slotTimer) clearInterval(slotTimer)
+  if (refreshTimer) clearInterval(refreshTimer)
+  if (popupTimer) clearTimeout(popupTimer)
 })
 </script>
