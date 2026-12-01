@@ -11,6 +11,7 @@ import { RfidModule } from './rfid/rfid.module';
 import { SlotsModule } from './slots/slots.module';
 import { VisitorsModule } from './visitors/visitors.module';
 import { GateModule } from './gate/gate.module';
+import { LogsModule } from './logs/logs.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { GateModule } from './gate/gate.module';
     SlotsModule,
     VisitorsModule,
     GateModule,
+    LogsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
