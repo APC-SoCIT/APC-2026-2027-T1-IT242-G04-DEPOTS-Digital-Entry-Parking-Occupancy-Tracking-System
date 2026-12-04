@@ -97,6 +97,7 @@
                   <td class="px-3 py-2 text-xs text-gray-500">{{ formatDate(v.created_at) }}</td>
                   <td class="px-3 py-2">
                     <div class="flex gap-2">
+                      <button @click="detailsVehicleId = v.id" class="bg-[#1a3b5c] text-white px-3 py-1 rounded text-xs hover:bg-[#15304a]">Details</button>
                       <button @click="approveVehicle(v.id)" class="bg-green-500 text-white px-3 py-1 rounded text-xs hover:bg-green-600">Approve</button>
                       <button @click="openRejectModal(v.id)" class="bg-red-500 text-white px-3 py-1 rounded text-xs hover:bg-red-600">Reject</button>
                     </div>
@@ -182,6 +183,13 @@
       </div>
 
     </main>
+
+    <!-- VEHICLE DETAILS MODAL -->
+    <VehicleDetailsModal
+      v-if="detailsVehicleId"
+      :vehicle-id="detailsVehicleId"
+      @close="detailsVehicleId = null"
+    />
 
     <!-- SLOT POPOVER -->
     <div v-if="popoverSlot" class="fixed inset-0 z-40" @click="closePopover"></div>
@@ -384,6 +392,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import VehicleLogsTab from '../components/VehicleLogsTab.vue'
+import VehicleDetailsModal from '../components/VehicleDetailsModal.vue'
 
 const router = useRouter()
 const API = import.meta.env.VITE_API_URL
@@ -393,6 +402,9 @@ const toast = ref('')
 
 // Tabs
 const activeTab = ref('dashboard')
+
+// Vehicle details modal
+const detailsVehicleId = ref(null)
 
 // Rejection modal state
 const showRejectModal = ref(false)
