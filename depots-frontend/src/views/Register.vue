@@ -35,7 +35,6 @@
           <input v-model="apcId" type="text" placeholder="e.g. APC-2024-001" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
         </div>
         <div>
-          <!-- CHANGED LABEL TO REQUIRED -->
           <label class="block text-sm font-medium text-gray-700 mb-1">APC Email <span class="text-red-500">*</span></label>
           <input v-model="email" type="email" placeholder="e.g. juan@apc.edu.ph" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
         </div>
@@ -48,7 +47,29 @@
         <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800">
           <p>All new accounts require BMO Admin approval. The BMO Admin will verify your APC ID and assign your role before you can log in.</p>
         </div>
-        <button type="submit" :disabled="loading" class="w-full bg-[#1a3b5c] text-white font-semibold py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50">
+
+        <!-- NEW: PRIVACY CHECKBOX -->
+        <div class="flex items-start pt-2">
+          <input 
+            type="checkbox" 
+            id="privacy" 
+            v-model="agreedToPrivacy"
+            class="mt-1 mr-3 h-4 w-4 text-[#1a3b5c] focus:ring-[#1a3b5c] border-gray-300 rounded cursor-pointer"
+          />
+          <label for="privacy" class="text-sm text-gray-700 leading-snug cursor-pointer">
+            I agree to the 
+            <a href="#" @click.prevent="showPrivacyModal = true" class="text-[#1a3b5c] font-semibold underline hover:text-[#15304a]">
+              Data Privacy Notice
+            </a> 
+            and understand how my information will be collected, stored, and used.
+          </label>
+        </div>
+
+        <button 
+          type="submit" 
+          :disabled="loading || !agreedToPrivacy" 
+          class="w-full bg-[#1a3b5c] text-white font-semibold py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50 disabled:cursor-not-allowed"
+        >
           {{ loading ? 'Submitting...' : 'Create Account' }}
         </button>
         <p v-if="success" class="text-green-600 text-sm text-center font-medium">{{ successMessage }}</p>
@@ -59,12 +80,16 @@
         <router-link to="/" class="block text-sm text-gray-500 hover:text-[#1a3b5c]">Back to Public Display</router-link>
       </div>
     </div>
+
+    <!-- NEW: PRIVACY MODAL -->
+    <PrivacyModal :isOpen="showPrivacyModal" @close="showPrivacyModal = false" />
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue'
 import Tesseract from 'tesseract.js'
+import PrivacyModal from '@/components/PrivacyModal.vue' // Ensure path is correct
 
 const fullName = ref('')
 const apcId = ref('')
@@ -75,6 +100,10 @@ const error = ref('')
 const success = ref(false)
 const successMessage = ref('')
 const loading = ref(false)
+
+// Privacy States
+const agreedToPrivacy = ref(false)
+const showPrivacyModal = ref(false)
 
 // AI Validation states
 const aiStatus = ref('')
@@ -198,7 +227,6 @@ const handleRegister = async () => {
     return
   }
 
-  // --- ADDED EMAIL VALIDATION ---
   if (!email.value) {
     error.value = 'Please enter your APC email.'
     return
@@ -208,18 +236,20 @@ const handleRegister = async () => {
     error.value = 'Please use your official APC email (@apc.edu.ph).'
     return
   }
-  // ------------------------------
 
-  // --- ADDED PASSWORD VALIDATION ---
   const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_\-+=])[A-Za-z\d@$!%*?&#^()_\-+=]{8,}$/;
   if (!passwordRegex.test(password.value)) {
     error.value = 'Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character.';
     return
   }
-  // ---------------------------------
 
   if (!idFile.value) {
     error.value = 'Please upload your APC ID for verification.'
+    return
+  }
+
+  if (!agreedToPrivacy.value) {
+    error.value = 'You must agree to the Data Privacy Notice to register.'
     return
   }
 
@@ -250,6 +280,7 @@ const handleRegister = async () => {
     idFile.value = null
     aiStatus.value = ''
     aiMessage.value = ''
+    agreedToPrivacy.value = false // Reset checkbox
   } catch (err) {
     error.value = 'Server error. Please try again.'
   } finally {
