@@ -8,14 +8,14 @@
         <p class="text-xs text-slate-300">User Dashboard</p>
       </div>
       <div class="flex items-center gap-4">
-        <span class="text-sm">Welcome, {{ currentUser.full_name || 'User' }}!</span>
+        <span class="text-sm hidden sm:inline">Welcome, {{ currentUser.full_name || 'User' }}!</span>
         <button @click="handleLogout" class="text-sm bg-white text-[#1a3b5c] px-3 py-1 rounded hover:bg-slate-200 transition">
           Logout
         </button>
       </div>
     </header>
 
-    <main class="flex-1 p-6">
+    <main class="flex-1 p-4 sm:p-6">
 
       <!-- User Info Card -->
       <div class="bg-white rounded-lg shadow p-6 mb-6">
@@ -39,9 +39,9 @@
       <!-- RFID Card Binding -->
       <div class="bg-white rounded-lg shadow p-6 mb-6">
         <h2 class="text-lg font-semibold text-[#1a3b5c] mb-4">RFID Card Binding</h2>
-        <RfidBinder 
-          :userId="currentUser.id" 
-          @card-bound="fetchVehicles" 
+        <RfidBinder
+          :userId="currentUser.id"
+          @card-bound="fetchVehicles"
         />
       </div>
 
@@ -54,6 +54,22 @@
             class="bg-[#1a3b5c] text-white text-sm px-4 py-2 rounded hover:bg-[#15304a] transition"
           >
             {{ showVehicleForm ? 'Cancel' : '+ Register New Vehicle' }}
+          </button>
+        </div>
+
+        <!-- Success banner (stays visible after the form closes) -->
+        <div
+          v-if="vehicleSuccess"
+          class="mb-4 bg-green-50 border-l-8 border-green-500 text-green-900 rounded-lg px-4 py-3 text-sm font-semibold flex justify-between items-start gap-3"
+          role="status"
+        >
+          <span>{{ vehicleSuccess }}</span>
+          <button
+            @click="vehicleSuccess = ''"
+            class="text-xl leading-none opacity-60 hover:opacity-100"
+            aria-label="Close"
+          >
+            &times;
           </button>
         </div>
 
@@ -114,88 +130,106 @@
                 {{ vehicleLoading ? 'Submitting...' : 'Submit Vehicle Registration' }}
               </button>
               <p v-if="vehicleError" class="text-red-500 text-sm mt-2 text-center">{{ vehicleError }}</p>
-              <p v-if="vehicleSuccess" class="text-green-600 text-sm mt-2 text-center">{{ vehicleSuccess }}</p>
             </div>
           </form>
         </div>
 
         <!-- Vehicle List -->
-        <div v-if="vehicles.length === 0" class="text-gray-500 text-sm py-4 text-center">
-          No vehicles registered yet.
+        <div v-if="vehicles.length === 0" class="text-center py-6">
+          <p class="text-gray-500 text-sm mb-3">No vehicles registered in your account.</p>
+          <button
+            @click="showVehicleForm = true"
+            class="text-sm bg-[#1a3b5c] text-white px-4 py-2 rounded hover:bg-[#15304a]"
+          >
+            Register a vehicle
+          </button>
         </div>
-        <table v-else class="w-full text-sm">
-          <thead class="bg-slate-100 text-[#1a3b5c]">
-            <tr>
-              <th class="text-left px-3 py-2">Plate Number</th>
-              <th class="text-left px-3 py-2">Type</th>
-              <th class="text-left px-3 py-2">Status</th>
-              <th class="text-left px-3 py-2">Submitted</th>
-              <th class="text-left px-3 py-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="v in vehicles" :key="v.id" class="border-b">
-              <td class="px-3 py-2 font-medium">{{ v.plate_number }}</td>
-              <td class="px-3 py-2 capitalize">{{ v.vehicle_type }}</td>
-              <td class="px-3 py-2">
-                <span :class="{
-                  'text-yellow-600': v.status === 'pending',
-                  'text-green-600': v.status === 'approved',
-                  'text-red-600': v.status === 'rejected',
-                }" class="font-medium capitalize">{{ v.status }}</span>
-              </td>
-              <td class="px-3 py-2 text-gray-500 text-xs">{{ formatDate(v.created_at) }}</td>
-              <td class="px-3 py-2">
-                <button 
-                  @click="openEditModal(v)" 
-                  :disabled="v.status === 'approved'"
-                  class="text-xs font-medium text-blue-600 hover:underline disabled:opacity-50 disabled:no-underline"
-                  :title="v.status === 'approved' ? 'Approved vehicles cannot be edited directly. Contact BMO support for changes.' : ''"
-                >
-                  Edit
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div v-else class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-100 text-[#1a3b5c]">
+              <tr>
+                <th class="text-left px-3 py-2">Plate Number</th>
+                <th class="text-left px-3 py-2">Type</th>
+                <th class="text-left px-3 py-2">Status</th>
+                <th class="text-left px-3 py-2">Submitted</th>
+                <th class="text-left px-3 py-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="v in vehicles" :key="v.id" class="border-b">
+                <td class="px-3 py-2 font-medium">{{ v.plate_number }}</td>
+                <td class="px-3 py-2 capitalize">{{ v.vehicle_type }}</td>
+                <td class="px-3 py-2">
+                  <span :class="{
+                    'text-yellow-600': v.status === 'pending',
+                    'text-green-600': v.status === 'approved',
+                    'text-red-600': v.status === 'rejected',
+                  }" class="font-medium capitalize">{{ v.status }}</span>
+                </td>
+                <td class="px-3 py-2 text-gray-500 text-xs">{{ formatDate(v.created_at) }}</td>
+                <td class="px-3 py-2">
+                  <div class="flex items-center gap-3">
+                    <button
+                      @click="detailsVehicleId = v.id"
+                      class="text-xs font-medium bg-[#1a3b5c] text-white px-3 py-1 rounded hover:bg-[#15304a] whitespace-nowrap"
+                    >
+                      View Details
+                    </button>
+                    <button
+                      @click="openEditModal(v)"
+                      :disabled="v.status === 'approved'"
+                      class="text-xs font-medium text-blue-600 hover:underline disabled:opacity-50 disabled:no-underline"
+                      :title="v.status === 'approved' ? 'Approved vehicles cannot be edited directly. Contact BMO support for changes.' : ''"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      <!-- Available Slots -->
+      <!-- Available Slots (live from the database) -->
       <div class="bg-white rounded-lg shadow p-6">
         <h2 class="text-lg font-semibold text-[#1a3b5c] mb-4">Available Slots</h2>
 
-        <div class="grid grid-cols-3 gap-4 mb-4">
+        <p v-if="slotsError" class="text-red-500 text-sm mb-3">{{ slotsError }}</p>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
           <div class="bg-slate-50 rounded-lg p-3 text-center">
             <p class="text-xs text-gray-500">Total</p>
-            <p class="text-2xl font-bold text-[#1a3b5c]">{{ totalSlots }}</p>
+            <p class="text-2xl font-bold text-[#1a3b5c]">{{ slotSummary.total }}</p>
           </div>
           <div class="bg-slate-50 rounded-lg p-3 text-center">
             <p class="text-xs text-gray-500">Available</p>
-            <p class="text-2xl font-bold text-green-600">{{ availableSlots }}</p>
+            <p class="text-2xl font-bold text-green-600">{{ slotSummary.available }}</p>
           </div>
           <div class="bg-slate-50 rounded-lg p-3 text-center">
             <p class="text-xs text-gray-500">Occupied</p>
-            <p class="text-2xl font-bold text-red-600">{{ occupiedSlots }}</p>
+            <p class="text-2xl font-bold text-red-600">{{ slotSummary.occupied }}</p>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-3 text-center">
+            <p class="text-xs text-gray-500">Unavailable</p>
+            <p class="text-2xl font-bold text-blue-600">{{ slotSummary.unavailable }}</p>
           </div>
         </div>
 
-        <div class="grid grid-cols-10 gap-2">
+        <div class="grid grid-cols-5 sm:grid-cols-10 gap-2">
           <div
             v-for="slot in slots"
             :key="slot.id"
-            :class="{
-              'bg-green-500': slot.status === 'free',
-              'bg-red-500': slot.status === 'occupied',
-              'bg-gray-400': slot.status === 'unknown',
-            }"
+            :class="slotClass(slot)"
             class="h-10 rounded flex items-center justify-center text-white text-xs font-bold"
           >
-            {{ slot.id }}
+            {{ slot.slot_label }}
           </div>
         </div>
-        <div class="flex gap-4 mt-4 text-sm">
+        <div class="flex flex-wrap gap-4 mt-4 text-sm">
           <span class="flex items-center gap-1"><span class="w-4 h-4 bg-green-500 rounded"></span> Free</span>
           <span class="flex items-center gap-1"><span class="w-4 h-4 bg-red-500 rounded"></span> Occupied</span>
+          <span class="flex items-center gap-1"><span class="w-4 h-4 bg-blue-500 rounded"></span> Unavailable</span>
           <span class="flex items-center gap-1"><span class="w-4 h-4 bg-gray-400 rounded"></span> Unknown</span>
         </div>
       </div>
@@ -203,14 +237,14 @@
     </main>
 
     <!-- EDIT VEHICLE MODAL (Task 2 & 3) -->
-    <div v-if="showEditModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div v-if="showEditModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
       <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
         <h2 class="text-xl font-bold text-[#1a3b5c] mb-4">Edit Vehicle</h2>
-        
+
         <div class="space-y-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Plate Number *</label>
-            <input v-model="editForm.plate_number" type="text" 
+            <input v-model="editForm.plate_number" type="text"
               @input="validateEditPlateFormat"
               :class="{'border-red-500': editPlateError, 'border-gray-300': !editPlateError}"
               class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
@@ -238,8 +272,8 @@
 
         <div class="flex gap-3 mt-6">
           <button @click="showEditModal = false" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition">Cancel</button>
-          <button 
-            @click="submitEditVehicle" 
+          <button
+            @click="submitEditVehicle"
             :disabled="editPlateError || editLoading"
             class="flex-1 bg-[#1a3b5c] text-white py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50"
           >
@@ -249,16 +283,25 @@
       </div>
     </div>
 
+    <!-- VEHICLE DETAILS MODAL (UC-1.2) -->
+    <VehicleDetailsModal
+      v-if="detailsVehicleId"
+      :vehicle-id="detailsVehicleId"
+      @close="detailsVehicleId = null"
+    />
+
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import Tesseract from 'tesseract.js'
-import RfidBinder from '../components/RfidBinder.vue';
+import RfidBinder from '../components/RfidBinder.vue'
+import VehicleDetailsModal from '../components/VehicleDetailsModal.vue'
 
 const router = useRouter()
+const API = import.meta.env.VITE_API_URL
 const currentUser = ref({})
 const vehicles = ref([])
 const showVehicleForm = ref(false)
@@ -274,6 +317,9 @@ const vehicleSuccess = ref('')
 const vehicleLoading = ref(false)
 const plateFormatError = ref(false)
 
+// Vehicle details modal (UC-1.2)
+const detailsVehicleId = ref(null)
+
 // AI Validation states
 const orCrAiStatus = ref('')
 const orCrAiMessage = ref('')
@@ -284,23 +330,24 @@ const editForm = ref({ id: '', plate_number: '', vehicle_type: '', or_cr_number:
 const editPlateError = ref(false)
 const editLoading = ref(false)
 
-// Mock slot data (will connect to backend later)
-const slots = ref(
-  Array.from({ length: 50 }, (_, i) => ({
-    id: i + 1,
-    status: Math.random() > 0.4 ? 'occupied' : 'free',
-  }))
-)
+// Slots (loaded from the database)
+const slots = ref([])
+const slotSummary = ref({ total: 0, available: 0, occupied: 0, unavailable: 0 })
+const slotsError = ref('')
 
-const totalSlots = computed(() => slots.value.length)
-const availableSlots = computed(() => slots.value.filter(s => s.status === 'free').length)
-const occupiedSlots = computed(() => slots.value.filter(s => s.status === 'occupied').length)
+let successTimer = null
+let slotTimer = null
 
 const getToken = () => localStorage.getItem('depots_token')
 
+const errorMessage = (data, fallback) => {
+  if (!data) return fallback
+  return Array.isArray(data.message) ? data.message.join(', ') : data.message || fallback
+}
+
 const fetchVehicles = async () => {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vehicles/my-vehicles`, {
+    const res = await fetch(`${API}/api/vehicles/my-vehicles`, {
       headers: { Authorization: `Bearer ${getToken()}` },
     })
     if (res.ok) {
@@ -309,6 +356,31 @@ const fetchVehicles = async () => {
   } catch (err) {
     console.error('Failed to fetch vehicles:', err)
   }
+}
+
+const fetchSlots = async () => {
+  try {
+    const res = await fetch(`${API}/api/slots`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    })
+    if (res.ok) {
+      const data = await res.json()
+      slots.value = data.slots
+      slotSummary.value = data.summary
+      slotsError.value = ''
+    } else {
+      slotsError.value = 'Could not load the slot map.'
+    }
+  } catch (err) {
+    slotsError.value = 'Could not reach the server.'
+  }
+}
+
+const slotClass = (slot) => {
+  if (slot.is_unavailable) return 'bg-blue-500'
+  if (slot.status === 'free') return 'bg-green-500'
+  if (slot.status === 'occupied') return 'bg-red-500'
+  return 'bg-gray-400'
 }
 
 // Task 3: Plate format validation
@@ -450,7 +522,7 @@ const handleRegisterVehicle = async () => {
     formData.append('school_year', vehicleForm.value.school_year || '')
     formData.append('or_cr_file', orCrFile.value)
 
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vehicles/register`, {
+    const res = await fetch(`${API}/api/vehicles/register`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${getToken()}`,
@@ -458,17 +530,23 @@ const handleRegisterVehicle = async () => {
       body: formData,
     })
 
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
 
     if (!res.ok) {
-      vehicleError.value = data.message || 'Registration failed.'
+      vehicleError.value = errorMessage(data, 'Registration failed.')
       return
     }
 
-    vehicleSuccess.value = data.message
+    const message = data.message || 'Vehicle registration submitted. Awaiting BMO review.'
+
     resetForm()
     showVehicleForm.value = false
     await fetchVehicles()
+
+    // Set after resetForm(), which clears the message, so the banner stays visible
+    vehicleSuccess.value = message
+    if (successTimer) clearTimeout(successTimer)
+    successTimer = setTimeout(() => { vehicleSuccess.value = '' }, 8000)
   } catch (err) {
     vehicleError.value = 'Server error. Please try again.'
   } finally {
@@ -494,7 +572,7 @@ const submitEditVehicle = async () => {
   editLoading.value = true
 
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vehicles/${editForm.value.id}/edit`, {
+    const res = await fetch(`${API}/api/vehicles/${editForm.value.id}/edit`, {
       method: 'PATCH',
       headers: {
         Authorization: `Bearer ${getToken()}`,
@@ -508,15 +586,14 @@ const submitEditVehicle = async () => {
       }),
     })
 
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
 
     if (res.ok) {
       showEditModal.value = false
       await fetchVehicles()
-      // Optional: Add a toast here if you have one in this page
       alert('Vehicle updated and set to pending.')
     } else {
-      alert(data.message || 'Failed to update vehicle.')
+      alert(errorMessage(data, 'Failed to update vehicle.'))
     }
   } catch (err) {
     alert('Server error. Please try again.')
@@ -549,5 +626,12 @@ onMounted(() => {
     currentUser.value = JSON.parse(stored)
   }
   fetchVehicles()
+  fetchSlots()
+  slotTimer = setInterval(fetchSlots, 10000)
+})
+
+onUnmounted(() => {
+  if (slotTimer) clearInterval(slotTimer)
+  if (successTimer) clearTimeout(successTimer)
 })
 </script>
