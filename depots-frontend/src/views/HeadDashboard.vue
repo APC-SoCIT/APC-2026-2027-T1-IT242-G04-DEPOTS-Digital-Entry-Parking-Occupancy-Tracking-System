@@ -492,24 +492,21 @@
       </div>
     </div>
 
-    <!-- Toast -->
-    <div v-if="toast" class="fixed bottom-6 right-6 bg-[#1a3b5c] text-white px-6 py-3 rounded-lg shadow-lg z-50">
-      {{ toast }}
-    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useNotify } from '../composables/useNotify'
 
 const router = useRouter()
+const notify = useNotify()
 const currentUser = ref({})
 const pendingUsers = ref([])
 const approvedUsers = ref([])
 const inactiveUsers = ref([])
 const activeTab = ref('pending')
-const toast = ref('')
 const selectedRoles = ref({})
 
 // Search + filter (Active Users tab)
@@ -632,10 +629,7 @@ const canConfirmDeactivate = computed(() => {
 
 const getToken = () => localStorage.getItem('depots_token')
 
-const showToast = (msg) => {
-  toast.value = msg
-  setTimeout(() => { toast.value = '' }, 3000)
-}
+const showToast = (msg, type) => notify.show(msg, type)
 
 const errorMessage = (data, fallback) => {
   if (!data) return fallback

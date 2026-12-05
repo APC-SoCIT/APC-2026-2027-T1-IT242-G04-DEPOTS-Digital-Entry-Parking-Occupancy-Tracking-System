@@ -1,6 +1,11 @@
+<script setup>
+import NotificationHost from './components/NotificationHost.vue'
+</script>
+
 <template>
   <div>
     <router-view />
+    <NotificationHost />
   </div>
 </template>
 

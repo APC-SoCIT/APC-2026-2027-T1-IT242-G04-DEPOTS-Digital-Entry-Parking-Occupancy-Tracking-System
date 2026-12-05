@@ -98,6 +98,9 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useNotify } from '../composables/useNotify'
+
+const notify = useNotify()
 
 const form = ref({
   name: '',
@@ -113,7 +116,7 @@ const issuedCards = ref([
 
 const handleIssue = () => {
   if (!form.value.name || !form.value.plate || !form.value.purpose) {
-    alert('Please fill in all fields.')
+    notify.error('Please fill in all fields.')
     return
   }
 
@@ -128,7 +131,7 @@ const handleIssue = () => {
 
   form.value = { name: '', plate: '', purpose: '' }
 
-  alert('Temporary card issued successfully.')
+  notify.success('Temporary card issued successfully.')
 }
 
 const markReturned = (index) => {

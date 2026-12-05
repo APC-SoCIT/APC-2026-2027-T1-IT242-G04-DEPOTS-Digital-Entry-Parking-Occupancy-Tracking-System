@@ -118,7 +118,7 @@
             <p v-if="slotsError" class="text-red-500 text-sm mb-2">{{ slotsError }}</p>
             <p v-else-if="slots.length === 0" class="text-gray-500 text-sm mb-2">No slots found.</p>
 
-            <div class="grid grid-cols-10 gap-2">
+            <div class="grid grid-cols-5 sm:grid-cols-10 gap-2">
               <button
                 v-for="slot in slots"
                 :key="slot.id"
@@ -381,10 +381,6 @@
       </div>
     </div>
 
-    <!-- Toast Notification -->
-    <div v-if="toast" class="fixed bottom-6 right-6 bg-[#1a3b5c] text-white px-6 py-3 rounded-lg shadow-lg z-50">
-      {{ toast }}
-    </div>
   </div>
 </template>
 
@@ -393,12 +389,13 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import VehicleLogsTab from '../components/VehicleLogsTab.vue'
 import VehicleDetailsModal from '../components/VehicleDetailsModal.vue'
+import { useNotify } from '../composables/useNotify'
 
 const router = useRouter()
+const notify = useNotify()
 const API = import.meta.env.VITE_API_URL
 const currentUser = ref({})
 const pendingVehicles = ref([])
-const toast = ref('')
 
 // Tabs
 const activeTab = ref('dashboard')
@@ -469,10 +466,7 @@ const getToken = () => localStorage.getItem('depots_token')
 const authHeaders = () => ({ Authorization: `Bearer ${getToken()}` })
 const jsonHeaders = () => ({ ...authHeaders(), 'Content-Type': 'application/json' })
 
-const showToast = (msg) => {
-  toast.value = msg
-  setTimeout(() => { toast.value = '' }, 3000)
-}
+const showToast = (msg, type) => notify.show(msg, type)
 
 const errorMessage = (data, fallback) => {
   if (!data) return fallback
