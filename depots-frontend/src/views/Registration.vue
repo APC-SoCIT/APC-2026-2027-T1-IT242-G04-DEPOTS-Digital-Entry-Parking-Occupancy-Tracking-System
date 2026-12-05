@@ -149,6 +149,9 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useNotify } from '../composables/useNotify'
+
+const notify = useNotify()
 
 const form = ref({
   fullName: '',
@@ -186,7 +189,7 @@ const filteredVehicles = computed(() => {
 
 const handleRegister = () => {
   if (!form.value.fullName || !form.value.apcId || !form.value.plate) {
-    alert('Please fill in all required fields.')
+    notify.error('Please fill in all required fields.')
     return
   }
 
@@ -209,6 +212,6 @@ const handleRegister = () => {
     expiry: '',
   }
 
-  alert('Registration Successful!')
+  notify.success('Registration Successful!')
 }
 </script>

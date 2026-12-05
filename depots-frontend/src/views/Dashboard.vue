@@ -57,22 +57,6 @@
           </button>
         </div>
 
-        <!-- Success banner (stays visible after the form closes) -->
-        <div
-          v-if="vehicleSuccess"
-          class="mb-4 bg-green-50 border-l-8 border-green-500 text-green-900 rounded-lg px-4 py-3 text-sm font-semibold flex justify-between items-start gap-3"
-          role="status"
-        >
-          <span>{{ vehicleSuccess }}</span>
-          <button
-            @click="vehicleSuccess = ''"
-            class="text-xl leading-none opacity-60 hover:opacity-100"
-            aria-label="Close"
-          >
-            &times;
-          </button>
-        </div>
-
         <!-- Vehicle Registration Form -->
         <div v-if="showVehicleForm" class="border border-gray-200 rounded-lg p-4 mb-4 bg-slate-50">
           <h3 class="font-medium text-[#1a3b5c] mb-3">Register a New Vehicle</h3>
@@ -238,7 +222,7 @@
 
     </main>
 
-    <!-- EDIT VEHICLE MODAL (Task 2 & 3) -->
+    <!-- EDIT VEHICLE MODAL -->
     <div v-if="showEditModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
       <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
         <h2 class="text-xl font-bold text-[#1a3b5c] mb-4">Edit Vehicle</h2>
@@ -303,9 +287,11 @@ import { useRouter } from 'vue-router'
 import Tesseract from 'tesseract.js'
 import RfidBinder from '../components/RfidBinder.vue'
 import VehicleDetailsModal from '../components/VehicleDetailsModal.vue'
+import { useNotify } from '../composables/useNotify'
 import { isValidPlate, normalizePlate, extractPlateFromText } from '../utils/plate'
 
 const router = useRouter()
+const notify = useNotify()
 const API = import.meta.env.VITE_API_URL
 const currentUser = ref({})
 const vehicles = ref([])
@@ -318,7 +304,6 @@ const vehicleForm = ref({
 })
 const orCrFile = ref(null)
 const vehicleError = ref('')
-const vehicleSuccess = ref('')
 const vehicleLoading = ref(false)
 const plateFormatError = ref(false)
 
@@ -329,7 +314,7 @@ const detailsVehicleId = ref(null)
 const orCrAiStatus = ref('')
 const orCrAiMessage = ref('')
 
-// Edit Modal State (Task 2)
+// Edit Modal State
 const showEditModal = ref(false)
 const editForm = ref({ id: '', plate_number: '', vehicle_type: '', or_cr_number: '', school_year: '' })
 const editPlateError = ref(false)
@@ -340,7 +325,6 @@ const slots = ref([])
 const slotSummary = ref({ total: 0, available: 0, occupied: 0, unavailable: 0 })
 const slotsError = ref('')
 
-let successTimer = null
 let slotTimer = null
 
 const getToken = () => localStorage.getItem('depots_token')
@@ -348,6 +332,12 @@ const getToken = () => localStorage.getItem('depots_token')
 const errorMessage = (data, fallback) => {
   if (!data) return fallback
   return Array.isArray(data.message) ? data.message.join(', ') : data.message || fallback
+}
+
+// Shows the message under the form and as a large notification
+const fail = (message) => {
+  vehicleError.value = message
+  notify.error(message)
 }
 
 const fetchVehicles = async () => {
@@ -430,7 +420,6 @@ const resetForm = () => {
   }
   orCrFile.value = null
   vehicleError.value = ''
-  vehicleSuccess.value = ''
   orCrAiStatus.value = ''
   orCrAiMessage.value = ''
   plateFormatError.value = false
@@ -444,14 +433,14 @@ const handleFileUpload = async (event) => {
   const maxSize = 10 * 1024 * 1024 // 10MB
 
   if (!allowedTypes.includes(file.type)) {
-    vehicleError.value = 'Invalid file type. Only PDF, JPG, and PNG are allowed.'
+    fail('Invalid file type. Only PDF, JPG, and PNG are allowed.')
     orCrFile.value = null
     event.target.value = ''
     return
   }
 
   if (file.size > maxSize) {
-    vehicleError.value = 'File size exceeds 10MB limit.'
+    fail('File size exceeds 10MB limit.')
     orCrFile.value = null
     event.target.value = ''
     return
@@ -509,21 +498,20 @@ const handleFileUpload = async (event) => {
 
 const handleRegisterVehicle = async () => {
   vehicleError.value = ''
-  vehicleSuccess.value = ''
 
   if (!vehicleForm.value.plate_number) {
-    vehicleError.value = 'Plate number is required.'
+    fail('Plate number is required.')
     return
   }
 
   if (!isValidPlate(vehicleForm.value.plate_number)) {
     plateFormatError.value = true
-    vehicleError.value = 'Invalid plate number format (e.g., ABC 1234).'
+    fail('Invalid plate number format (e.g., ABC 1234).')
     return
   }
 
   if (!orCrFile.value) {
-    vehicleError.value = 'Please upload the OR/CR document.'
+    fail('Please upload the OR/CR document.')
     return
   }
 
@@ -548,7 +536,7 @@ const handleRegisterVehicle = async () => {
     const data = await res.json().catch(() => ({}))
 
     if (!res.ok) {
-      vehicleError.value = errorMessage(data, 'Registration failed.')
+      fail(errorMessage(data, 'Registration failed.'))
       return
     }
 
@@ -557,19 +545,15 @@ const handleRegisterVehicle = async () => {
     resetForm()
     showVehicleForm.value = false
     await fetchVehicles()
-
-    // Set after resetForm(), which clears the message, so the banner stays visible
-    vehicleSuccess.value = message
-    if (successTimer) clearTimeout(successTimer)
-    successTimer = setTimeout(() => { vehicleSuccess.value = '' }, 8000)
+    notify.success(message)
   } catch (err) {
-    vehicleError.value = 'Server error. Please try again.'
+    fail('Server error. Please try again.')
   } finally {
     vehicleLoading.value = false
   }
 }
 
-// Task 2: Edit Logic
+// Edit logic
 const openEditModal = (vehicle) => {
   editForm.value = {
     id: vehicle.id,
@@ -609,12 +593,12 @@ const submitEditVehicle = async () => {
     if (res.ok) {
       showEditModal.value = false
       await fetchVehicles()
-      alert('Vehicle updated and set to pending.')
+      notify.success('Vehicle updated and set to pending.')
     } else {
-      alert(errorMessage(data, 'Failed to update vehicle.'))
+      notify.error(errorMessage(data, 'Failed to update vehicle.'))
     }
   } catch (err) {
-    alert('Server error. Please try again.')
+    notify.error('Server error. Please try again.')
   } finally {
     editLoading.value = false
   }
@@ -650,6 +634,5 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (slotTimer) clearInterval(slotTimer)
-  if (successTimer) clearTimeout(successTimer)
 })
 </script>

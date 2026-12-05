@@ -87,10 +87,12 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import Tesseract from 'tesseract.js'
 import PrivacyModal from '@/components/PrivacyModal.vue' // Ensure path is correct
+import { useNotify } from '../composables/useNotify'
 
+const notify = useNotify()
 const fullName = ref('')
 const apcId = ref('')
 const email = ref('')
@@ -100,6 +102,9 @@ const error = ref('')
 const success = ref(false)
 const successMessage = ref('')
 const loading = ref(false)
+
+watch(error, (v) => { if (v) notify.error(v) })
+watch(successMessage, (v) => { if (v) notify.success(v) })
 
 // Privacy States
 const agreedToPrivacy = ref(false)

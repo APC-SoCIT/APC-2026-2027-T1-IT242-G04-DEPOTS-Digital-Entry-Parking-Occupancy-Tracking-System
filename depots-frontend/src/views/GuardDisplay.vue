@@ -8,7 +8,7 @@
         <p class="text-xs text-slate-400">Guard Display — Level 1</p>
       </div>
       <div class="flex items-center gap-4">
-        <span class="text-sm">Welcome, {{ currentUser.full_name || 'Guard' }}!</span>
+        <span class="text-sm hidden sm:inline">Welcome, {{ currentUser.full_name || 'Guard' }}!</span>
         <button @click="handleLogout" class="text-sm bg-white text-[#0f2338] px-3 py-1 rounded hover:bg-slate-200 transition">
           Logout
         </button>
@@ -26,12 +26,12 @@
     <!-- PARKING FULL banner -->
     <div
       v-if="isParkingFull"
-      class="bg-red-600 text-white text-center py-4 px-6 font-black text-3xl tracking-widest animate-pulse"
+      class="bg-red-600 text-white text-center py-4 px-6 font-black text-2xl sm:text-3xl tracking-widest animate-pulse"
     >
       PARKING FULL — ENTRY BLOCKED
     </div>
 
-    <main class="flex-1 p-6">
+    <main class="flex-1 p-4 sm:p-6">
 
       <!-- SIMULATION BOX (For Testing) -->
       <div class="mb-6 p-4 bg-yellow-900 bg-opacity-40 border border-yellow-600 rounded-lg shadow-sm space-y-3">
@@ -43,9 +43,9 @@
             @keyup.enter="simulateTap"
             type="text"
             placeholder="Gate tap: card UID (registered user or visitor card)"
-            class="flex-1 border border-yellow-600 rounded-lg px-4 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-yellow-500"
+            class="flex-1 border border-yellow-600 rounded-lg px-4 py-3 text-sm text-black focus:outline-none focus:ring-2 focus:ring-yellow-500"
           />
-          <button @click="simulateTap" class="bg-yellow-500 text-black px-6 py-2 rounded-lg text-sm font-bold hover:bg-yellow-400 transition">
+          <button @click="simulateTap" class="bg-yellow-500 text-black px-6 py-3 rounded-lg text-sm font-bold hover:bg-yellow-400 transition">
             Simulate Gate Tap
           </button>
         </div>
@@ -56,9 +56,9 @@
             @keyup.enter="simulateExit"
             type="text"
             placeholder="Exit: plate number or card UID (e.g., ABC 1234)"
-            class="flex-1 border border-yellow-600 rounded-lg px-4 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-yellow-500"
+            class="flex-1 border border-yellow-600 rounded-lg px-4 py-3 text-sm text-black focus:outline-none focus:ring-2 focus:ring-yellow-500"
           />
-          <button @click="simulateExit" class="bg-blue-500 text-white px-6 py-2 rounded-lg text-sm font-bold hover:bg-blue-400 transition">
+          <button @click="simulateExit" class="bg-blue-500 text-white px-6 py-3 rounded-lg text-sm font-bold hover:bg-blue-400 transition">
             Simulate Exit
           </button>
         </div>
@@ -96,7 +96,7 @@
             No slots found. Seed the parking_slots table first.
           </p>
 
-          <div class="grid grid-cols-10 gap-2">
+          <div class="grid grid-cols-5 sm:grid-cols-10 gap-2">
             <button
               v-for="slot in slots"
               :key="slot.id"
@@ -139,7 +139,7 @@
               <p class="text-xs text-slate-400">Since {{ formatDateTime(barrierSince) }}</p>
               <button
                 @click="openOverrideConfirm('close')"
-                class="w-full bg-white text-[#0f2338] font-semibold py-2 rounded-lg hover:bg-slate-200 transition"
+                class="w-full bg-white text-[#0f2338] font-semibold py-3 rounded-lg hover:bg-slate-200 transition"
               >
                 Close Barrier
               </button>
@@ -150,7 +150,7 @@
                 <label class="block text-xs text-slate-300 mb-1">Reason *</label>
                 <select
                   v-model="overrideReason"
-                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white"
+                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white"
                 >
                   <option value="" disabled>Select a reason</option>
                   <option v-for="r in overrideReasons" :key="r.value" :value="r.value">{{ r.label }}</option>
@@ -159,7 +159,7 @@
               <button
                 @click="openOverrideConfirm('open')"
                 :disabled="!overrideReason"
-                class="w-full bg-red-500 text-white font-semibold py-2 rounded-lg hover:bg-red-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                class="w-full bg-red-500 text-white font-semibold py-3 rounded-lg hover:bg-red-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Open Barrier
               </button>
@@ -177,17 +177,17 @@
               <div>
                 <label class="block text-xs text-slate-300 mb-1">Visitor Name</label>
                 <input v-model="visitorForm.name" type="text" placeholder="e.g. Juan Dela Cruz"
-                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white" />
+                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white" />
               </div>
               <div>
                 <label class="block text-xs text-slate-300 mb-1">Plate Number</label>
                 <input v-model="visitorForm.plate_number" type="text" placeholder="e.g. ABC 1234"
-                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white" />
+                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white" />
               </div>
               <div>
                 <label class="block text-xs text-slate-300 mb-1">Purpose</label>
                 <select v-model="visitorForm.purpose"
-                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white">
+                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white">
                   <option value="">Select purpose</option>
                   <option value="Meeting">Meeting</option>
                   <option value="Delivery">Delivery</option>
@@ -198,10 +198,10 @@
               <div>
                 <label class="block text-xs text-slate-300 mb-1">Temporary Card UID</label>
                 <input v-model="visitorForm.temp_card_uid" type="text" placeholder="e.g. VIS-0001"
-                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white" />
+                  class="w-full bg-[#0f2338] border border-slate-600 rounded-lg px-3 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white" />
               </div>
               <button type="submit" :disabled="visitorLoading"
-                class="w-full bg-white text-[#0f2338] font-semibold py-2 rounded-lg hover:bg-slate-200 transition disabled:opacity-50">
+                class="w-full bg-white text-[#0f2338] font-semibold py-3 rounded-lg hover:bg-slate-200 transition disabled:opacity-50">
                 {{ visitorLoading ? 'Submitting...' : 'Give Temporary Card' }}
               </button>
               <p v-if="visitorError" class="text-red-400 text-xs text-center">{{ visitorError }}</p>
@@ -223,7 +223,7 @@
         </p>
 
         <ul v-else class="divide-y divide-slate-700">
-          <li v-for="v in recentVisitors" :key="v.id" class="py-3 flex justify-between items-center gap-4">
+          <li v-for="v in recentVisitors" :key="v.id" class="py-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
             <div>
               <p class="font-medium">{{ v.name }}</p>
               <p class="text-xs text-slate-400">{{ v.plate_number }} — {{ v.purpose }}</p>
@@ -239,7 +239,7 @@
               <button
                 v-if="!v.card_returned && !v.is_inside"
                 @click="returnCard(v.id)"
-                class="bg-white text-[#0f2338] text-xs px-3 py-1 rounded hover:bg-slate-200 transition font-medium"
+                class="bg-white text-[#0f2338] text-xs px-3 py-2 rounded hover:bg-slate-200 transition font-medium"
               >
                 Return Card
               </button>
@@ -415,70 +415,91 @@
       </div>
     </div>
 
-    <!-- GATE POPUP MODAL -->
-    <div v-if="showPopup" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
+    <!-- GATE POPUP (large, full screen, tap anywhere to close) -->
+    <div
+      v-if="showPopup"
+      class="fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-[90]"
+      @click="dismissPopup"
+    >
 
-      <!-- Access denied: parking full -->
-      <div v-if="popupType === 'full'" class="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full text-center border-t-8 border-red-600">
-        <h2 class="text-4xl font-black text-red-600 mb-2">PARKING FULL</h2>
-        <p class="text-gray-600 text-lg">Entry is blocked. No slots are available.</p>
+      <!-- Access denied -->
+      <div
+        v-if="popupType === 'denied'"
+        class="bg-white rounded-2xl shadow-2xl p-8 sm:p-12 w-full max-w-2xl text-center border-t-[14px] border-red-600"
+      >
+        <div class="mx-auto mb-4 w-20 h-20 rounded-full bg-red-600 text-white text-5xl font-black flex items-center justify-center">✕</div>
+        <h2 class="text-4xl sm:text-6xl font-black text-red-600 mb-4">ACCESS DENIED</h2>
+        <p class="text-xl sm:text-2xl text-gray-700 font-medium">{{ popupData.message }}</p>
+        <p class="text-sm text-gray-400 mt-6">Tap anywhere to close</p>
+      </div>
+
+      <!-- Parking full -->
+      <div
+        v-else-if="popupType === 'full'"
+        class="bg-white rounded-2xl shadow-2xl p-8 sm:p-12 w-full max-w-2xl text-center border-t-[14px] border-red-600"
+      >
+        <div class="mx-auto mb-4 w-20 h-20 rounded-full bg-red-600 text-white text-5xl font-black flex items-center justify-center">P</div>
+        <h2 class="text-4xl sm:text-6xl font-black text-red-600 mb-4">PARKING FULL</h2>
+        <p class="text-xl sm:text-2xl text-gray-700 font-medium">Entry is blocked. No slots are available.</p>
+        <p class="text-sm text-gray-400 mt-6">Tap anywhere to close</p>
       </div>
 
       <!-- Exit recorded -->
-      <div v-else-if="popupType === 'exit'" class="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full text-center border-t-8 border-blue-500">
-        <h2 class="text-3xl font-bold text-blue-600 mb-2">EXIT RECORDED</h2>
-        <p class="text-gray-500 mb-6">Have a safe trip.</p>
+      <div
+        v-else-if="popupType === 'exit'"
+        class="bg-white rounded-2xl shadow-2xl p-8 sm:p-12 w-full max-w-2xl text-center border-t-[14px] border-blue-500"
+      >
+        <div class="mx-auto mb-4 w-20 h-20 rounded-full bg-blue-500 text-white text-5xl font-black flex items-center justify-center">➜</div>
+        <h2 class="text-4xl sm:text-6xl font-black text-blue-600 mb-2">EXIT RECORDED</h2>
+        <p class="text-lg text-gray-500 mb-6">Have a safe trip.</p>
 
-        <div class="bg-gray-100 rounded-lg p-4 mb-4">
-          <p class="text-2xl font-bold text-[#1a3b5c]">{{ popupData.full_name }}</p>
-          <p v-if="popupData.is_visitor" class="text-sm text-gray-500 mt-1">Visitor</p>
+        <div class="bg-gray-100 rounded-xl p-4 mb-4">
+          <p class="text-3xl sm:text-4xl font-bold text-[#1a3b5c]">{{ popupData.full_name }}</p>
+          <p v-if="popupData.is_visitor" class="text-lg text-gray-500 mt-1">Visitor</p>
         </div>
 
-        <div class="border-t border-gray-300 pt-4">
-          <p class="text-sm text-gray-500">Vehicle Plate</p>
-          <p class="text-4xl font-black text-[#1a3b5c]">{{ popupData.plate_number }}</p>
-        </div>
+        <p class="text-sm text-gray-500">Vehicle Plate</p>
+        <p class="text-5xl sm:text-7xl font-black text-[#1a3b5c] mb-4">{{ popupData.plate_number }}</p>
 
-        <div class="mt-4 grid grid-cols-2 gap-3">
-          <div class="bg-blue-50 border border-blue-200 rounded-lg py-2">
-            <p class="text-xs text-blue-700">Slot Freed</p>
-            <p class="text-xl font-bold text-blue-700">{{ popupData.slot_label || '—' }}</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-blue-50 border border-blue-200 rounded-xl py-3">
+            <p class="text-sm text-blue-700">Slot Freed</p>
+            <p class="text-3xl font-bold text-blue-700">{{ popupData.slot_label || '—' }}</p>
           </div>
-          <div class="bg-blue-50 border border-blue-200 rounded-lg py-2">
-            <p class="text-xs text-blue-700">Time Inside</p>
-            <p class="text-xl font-bold text-blue-700">{{ formatMinutes(popupData.duration_minutes) }}</p>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl py-3">
+            <p class="text-sm text-blue-700">Time Inside</p>
+            <p class="text-3xl font-bold text-blue-700">{{ formatMinutes(popupData.duration_minutes) }}</p>
           </div>
         </div>
+        <p class="text-sm text-gray-400 mt-6">Tap anywhere to close</p>
       </div>
 
       <!-- Access granted -->
-      <div v-else class="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full text-center border-t-8 border-green-500 transform transition-all scale-100">
-        <h2 class="text-3xl font-bold text-green-600 mb-2">ACCESS GRANTED</h2>
-        <p class="text-gray-500 mb-6">Please proceed to park.</p>
+      <div
+        v-else
+        class="bg-white rounded-2xl shadow-2xl p-8 sm:p-12 w-full max-w-2xl text-center border-t-[14px] border-green-500"
+      >
+        <div class="mx-auto mb-4 w-20 h-20 rounded-full bg-green-500 text-white text-5xl font-black flex items-center justify-center">✓</div>
+        <h2 class="text-4xl sm:text-6xl font-black text-green-600 mb-2">ACCESS GRANTED</h2>
+        <p class="text-lg text-gray-500 mb-6">Please proceed to park.</p>
 
-        <div class="bg-gray-100 rounded-lg p-4 mb-6">
-          <p class="text-2xl font-bold text-[#1a3b5c]">{{ popupData.full_name }}</p>
-          <p class="text-lg font-medium text-gray-700 capitalize">{{ formatRole(popupData.role) }}</p>
-          <p v-if="popupData.is_visitor" class="text-sm text-gray-500 mt-2">Purpose: {{ popupData.purpose }}</p>
-          <p v-else class="text-sm text-gray-500 mt-2">APC ID: {{ popupData.apc_id }}</p>
+        <div class="bg-gray-100 rounded-xl p-4 mb-4">
+          <p class="text-3xl sm:text-4xl font-bold text-[#1a3b5c]">{{ popupData.full_name }}</p>
+          <p class="text-xl font-medium text-gray-700 capitalize">{{ formatRole(popupData.role) }}</p>
+          <p v-if="popupData.is_visitor" class="text-lg text-gray-500 mt-1">Purpose: {{ popupData.purpose }}</p>
+          <p v-else class="text-lg text-gray-500 mt-1">APC ID: {{ popupData.apc_id }}</p>
         </div>
 
-        <div class="border-t border-gray-300 pt-4">
-          <p class="text-sm text-gray-500">Vehicle Plate</p>
-          <p class="text-4xl font-black text-[#1a3b5c]">{{ popupData.plate_number }}</p>
-          <p class="text-sm font-medium text-gray-700 capitalize">{{ popupData.vehicle_type }}</p>
-        </div>
+        <p class="text-sm text-gray-500">Vehicle Plate</p>
+        <p class="text-5xl sm:text-7xl font-black text-[#1a3b5c]">{{ popupData.plate_number }}</p>
+        <p class="text-lg font-medium text-gray-700 capitalize mb-4">{{ popupData.vehicle_type }}</p>
 
-        <div v-if="popupData.slot_label" class="mt-4 bg-green-50 border border-green-200 rounded-lg py-2">
-          <p class="text-xs text-green-700">Assigned Slot</p>
-          <p class="text-2xl font-bold text-green-700">{{ popupData.slot_label }}</p>
+        <div v-if="popupData.slot_label" class="bg-green-50 border border-green-200 rounded-xl py-3">
+          <p class="text-sm text-green-700">Assigned Slot</p>
+          <p class="text-5xl font-black text-green-700">{{ popupData.slot_label }}</p>
         </div>
+        <p class="text-sm text-gray-400 mt-6">Tap anywhere to close</p>
       </div>
-    </div>
-
-    <!-- Toast -->
-    <div v-if="toast" class="fixed bottom-6 right-6 bg-white text-[#0f2338] px-6 py-3 rounded-lg shadow-lg font-medium z-50">
-      {{ toast }}
     </div>
   </div>
 </template>
@@ -486,38 +507,41 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useNotify } from '../composables/useNotify'
 
 const router = useRouter()
+const notify = useNotify()
 const currentUser = ref({})
-const toast = ref('')
 
 const API = import.meta.env.VITE_API_URL
 const getToken = () => localStorage.getItem('depots_token')
 const authHeaders = () => ({ Authorization: `Bearer ${getToken()}` })
 const jsonHeaders = () => ({ ...authHeaders(), 'Content-Type': 'application/json' })
 
-const showToast = (msg) => {
-  toast.value = msg
-  setTimeout(() => { toast.value = '' }, 3000)
-}
+const showToast = (msg, type) => notify.show(msg, type)
 
 const errorMessage = (data, fallback) => {
   if (!data) return fallback
   return Array.isArray(data.message) ? data.message.join(', ') : data.message || fallback
 }
 
-// ----- Gate popup (granted / full / exit) -----
+// ----- Gate popup (granted / denied / full / exit) -----
 const showPopup = ref(false)
-const popupType = ref('granted') // 'granted' | 'full' | 'exit'
+const popupType = ref('granted')
 const popupData = ref({})
 let popupTimer = null
 
-const showGatePopup = (type, data) => {
+const showGatePopup = (type, data, ms = 6000) => {
   popupType.value = type
   popupData.value = data || {}
   showPopup.value = true
   if (popupTimer) clearTimeout(popupTimer)
-  popupTimer = setTimeout(() => { showPopup.value = false }, 4000)
+  popupTimer = setTimeout(() => { showPopup.value = false }, ms)
+}
+
+const dismissPopup = () => {
+  if (popupTimer) clearTimeout(popupTimer)
+  showPopup.value = false
 }
 
 // ----- Slots -----
@@ -647,7 +671,7 @@ const confirmUnavailable = async () => {
       return
     }
 
-    showToast(data.message || 'Slot marked unavailable.')
+    showToast(data.message || 'Slot marked unavailable.', 'success')
     showUnavailableModal.value = false
     closePopover()
     await fetchSlots()
@@ -687,7 +711,7 @@ const confirmClear = async () => {
       return
     }
 
-    showToast(data.message || 'Override cleared.')
+    showToast(data.message || 'Override cleared.', 'success')
     showClearConfirm.value = false
     closePopover()
     await fetchSlots()
@@ -705,7 +729,7 @@ const simExitId = ref('')
 const simulateTap = async () => {
   const uid = simCardUid.value.trim()
   if (!uid) {
-    alert('Please enter a card UID.')
+    notify.warning('Please enter a card UID.')
     return
   }
 
@@ -720,25 +744,25 @@ const simulateTap = async () => {
 
     if (res.ok && data.parking_full) {
       simCardUid.value = ''
-      showGatePopup('full', {})
+      showGatePopup('full', {}, 8000)
       await refreshData()
     } else if (res.ok && data.valid) {
       simCardUid.value = ''
-      showGatePopup('granted', data.user)
+      showGatePopup('granted', data.user, 6000)
       await refreshData()
     } else {
-      alert(errorMessage(data, 'Invalid or Unregistered Card'))
+      showGatePopup('denied', { message: errorMessage(data, 'Invalid or unregistered card.') }, 8000)
     }
   } catch (err) {
     console.error(err)
-    alert('Error connecting to backend')
+    showGatePopup('denied', { message: 'Could not reach the server. Nothing was recorded.' }, 8000)
   }
 }
 
 const simulateExit = async () => {
   const id = simExitId.value.trim()
   if (!id) {
-    alert('Please enter a plate number or card UID.')
+    notify.warning('Please enter a plate number or card UID.')
     return
   }
 
@@ -753,14 +777,14 @@ const simulateExit = async () => {
 
     if (res.ok && data.exit) {
       simExitId.value = ''
-      showGatePopup('exit', data.exit)
+      showGatePopup('exit', data.exit, 6000)
       await refreshData()
     } else {
-      alert(errorMessage(data, 'Could not record the exit.'))
+      notify.error(errorMessage(data, 'Could not record the exit.'))
     }
   } catch (err) {
     console.error(err)
-    alert('Error connecting to backend')
+    notify.error('Could not reach the server. Nothing was recorded.')
   }
 }
 
@@ -830,7 +854,7 @@ const confirmOverride = async () => {
       return
     }
 
-    showToast(data.message || 'Done.')
+    showToast(data.message || 'Done.', 'success')
     showOverrideConfirm.value = false
     overrideReason.value = ''
     await fetchBarrier()
@@ -873,10 +897,12 @@ const handleRegisterVisitor = async () => {
   const f = visitorForm.value
   if (!f.name.trim() || !f.plate_number.trim() || !f.purpose || !f.temp_card_uid.trim()) {
     visitorError.value = 'Please fill in all fields.'
+    notify.warning('Please fill in all visitor fields.')
     return
   }
   if (!/^[A-Za-z0-9:_-]{4,64}$/.test(f.temp_card_uid.trim())) {
     visitorError.value = 'Card UID must be 4 to 64 characters (letters, numbers, - _ :).'
+    notify.warning(visitorError.value)
     return
   }
 
@@ -897,15 +923,17 @@ const handleRegisterVisitor = async () => {
 
     if (!res.ok) {
       visitorError.value = errorMessage(data, 'Failed to register visitor.')
+      notify.error(visitorError.value)
       return
     }
 
     visitorSuccess.value = data.message || 'Temporary card issued successfully.'
-    showToast('Visitor registered.')
+    showToast('Visitor registered. Temporary card issued.', 'success')
     visitorForm.value = { name: '', plate_number: '', purpose: '', temp_card_uid: '' }
     await fetchVisitors()
   } catch (err) {
     visitorError.value = 'Failed to register visitor.'
+    notify.error(visitorError.value)
   } finally {
     visitorLoading.value = false
   }
@@ -920,14 +948,13 @@ const returnCard = async (id) => {
     const data = await res.json().catch(() => ({}))
 
     if (res.ok) {
-      showToast('Card returned.')
-      await fetchVisitors()
+      showToast('Card returned.', 'success')
     } else {
-      showToast(errorMessage(data, 'Failed to return card.'))
-      await fetchVisitors()
+      showToast(errorMessage(data, 'Failed to return card.'), 'error')
     }
+    await fetchVisitors()
   } catch (err) {
-    showToast('Failed to return card.')
+    showToast('Failed to return card.', 'error')
   }
 }
 
