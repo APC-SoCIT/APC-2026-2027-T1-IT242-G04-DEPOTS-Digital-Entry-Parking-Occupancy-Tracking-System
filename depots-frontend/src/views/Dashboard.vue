@@ -101,9 +101,11 @@
               <label class="block text-sm font-medium text-gray-700 mb-1">Plate Number *</label>
               <input v-model="vehicleForm.plate_number" type="text" placeholder="ABC 1234" required
                 @input="validatePlateFormat"
+                @blur="tidyPlate"
                 :class="{'border-red-500': plateFormatError, 'border-gray-300': !plateFormatError}"
                 class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
               <p v-if="plateFormatError" class="text-xs text-red-500 mt-1">Invalid plate number format (e.g., ABC 1234).</p>
+              <p v-else class="text-xs text-gray-500 mt-1">Cars: ABC 1234 or ABC 123. Motorcycles: 123 ABC, AB 12345 and similar.</p>
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle Type *</label>
@@ -246,9 +248,11 @@
             <label class="block text-sm font-medium text-gray-700 mb-1">Plate Number *</label>
             <input v-model="editForm.plate_number" type="text"
               @input="validateEditPlateFormat"
+              @blur="tidyEditPlate"
               :class="{'border-red-500': editPlateError, 'border-gray-300': !editPlateError}"
               class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
             <p v-if="editPlateError" class="text-xs text-red-500 mt-1">Invalid plate number format (e.g., ABC 1234).</p>
+            <p v-else class="text-xs text-gray-500 mt-1">Cars: ABC 1234 or ABC 123. Motorcycles: 123 ABC, AB 12345 and similar.</p>
           </div>
 
           <div>
@@ -299,6 +303,7 @@ import { useRouter } from 'vue-router'
 import Tesseract from 'tesseract.js'
 import RfidBinder from '../components/RfidBinder.vue'
 import VehicleDetailsModal from '../components/VehicleDetailsModal.vue'
+import { isValidPlate, normalizePlate, extractPlateFromText } from '../utils/plate'
 
 const router = useRouter()
 const API = import.meta.env.VITE_API_URL
@@ -383,19 +388,30 @@ const slotClass = (slot) => {
   return 'bg-gray-400'
 }
 
-// Task 3: Plate format validation
+// Plate format validation: cars and motorcycles, old and new layouts
 const validatePlateFormat = () => {
-  const plateRegex = /^[A-Z]{3}\s\d{3,4}$/;
-  const formatted = vehicleForm.value.plate_number.toUpperCase();
-  vehicleForm.value.plate_number = formatted;
-  plateFormatError.value = formatted.length > 0 && !plateRegex.test(formatted);
+  const upper = vehicleForm.value.plate_number.toUpperCase()
+  vehicleForm.value.plate_number = upper
+  plateFormatError.value = upper.trim().length > 0 && !isValidPlate(upper)
+}
+
+// When the user leaves the field, tidy it: "abc1234" becomes "ABC 1234"
+const tidyPlate = () => {
+  const tidy = normalizePlate(vehicleForm.value.plate_number)
+  vehicleForm.value.plate_number = tidy
+  plateFormatError.value = tidy.length > 0 && !isValidPlate(tidy)
 }
 
 const validateEditPlateFormat = () => {
-  const plateRegex = /^[A-Z]{3}\s\d{3,4}$/;
-  const formatted = editForm.value.plate_number.toUpperCase();
-  editForm.value.plate_number = formatted;
-  editPlateError.value = formatted.length > 0 && !plateRegex.test(formatted);
+  const upper = editForm.value.plate_number.toUpperCase()
+  editForm.value.plate_number = upper
+  editPlateError.value = upper.trim().length > 0 && !isValidPlate(upper)
+}
+
+const tidyEditPlate = () => {
+  const tidy = normalizePlate(editForm.value.plate_number)
+  editForm.value.plate_number = tidy
+  editPlateError.value = tidy.length > 0 && !isValidPlate(tidy)
 }
 
 const toggleVehicleForm = () => {
@@ -461,17 +477,15 @@ const handleFileUpload = async (event) => {
 
     const upper = text.toUpperCase()
 
-    const plateMatch =
-      upper.match(/\b([A-Z]{3})\s?-?\s?(\d{3,4})\b/) ||
-      upper.match(/\b(\d{3})\s?-?\s?([A-Z]{3})\b/)
-
+    // Uses the same plate formats as the form and the backend
+    const plate = extractPlateFromText(text)
     const orCrMatch = upper.match(/\b\d{4}-\d{8,15}\b/)
 
     const filled = []
 
-    if (plateMatch) {
-      vehicleForm.value.plate_number = `${plateMatch[1]} ${plateMatch[2]}`
-      validatePlateFormat() // Re-check the format
+    if (plate) {
+      vehicleForm.value.plate_number = plate
+      plateFormatError.value = !isValidPlate(plate)
       filled.push('Plate Number')
     }
     if (orCrMatch) {
@@ -502,8 +516,9 @@ const handleRegisterVehicle = async () => {
     return
   }
 
-  if (plateFormatError.value) {
-    vehicleError.value = 'Invalid plate number format.'
+  if (!isValidPlate(vehicleForm.value.plate_number)) {
+    plateFormatError.value = true
+    vehicleError.value = 'Invalid plate number format (e.g., ABC 1234).'
     return
   }
 
@@ -516,7 +531,7 @@ const handleRegisterVehicle = async () => {
 
   try {
     const formData = new FormData()
-    formData.append('plate_number', vehicleForm.value.plate_number)
+    formData.append('plate_number', normalizePlate(vehicleForm.value.plate_number))
     formData.append('vehicle_type', vehicleForm.value.vehicle_type)
     formData.append('or_cr_number', vehicleForm.value.or_cr_number || '')
     formData.append('school_year', vehicleForm.value.school_year || '')
@@ -568,7 +583,10 @@ const openEditModal = (vehicle) => {
 }
 
 const submitEditVehicle = async () => {
-  if (editPlateError.value) return
+  if (!isValidPlate(editForm.value.plate_number)) {
+    editPlateError.value = true
+    return
+  }
   editLoading.value = true
 
   try {
@@ -579,7 +597,7 @@ const submitEditVehicle = async () => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        plate_number: editForm.value.plate_number,
+        plate_number: normalizePlate(editForm.value.plate_number),
         vehicle_type: editForm.value.vehicle_type,
         or_cr_number: editForm.value.or_cr_number,
         school_year: editForm.value.school_year,

@@ -4,6 +4,10 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
+import { isValidPlate, normalizePlate } from '../common/plate.util';
+
+const VEHICLE_TYPES = ['car', 'motorcycle', 'bike'];
+const PLATE_ERROR = 'Invalid plate number format (e.g., ABC 1234).';
 
 @Injectable()
 export class VehiclesService {
@@ -22,11 +26,14 @@ export class VehiclesService {
   ) {
     const supabase = this.supabaseService.getClient();
 
-    // Validate plate format (Task 3)
-    const plateRegex = /^[A-Z]{3}\s\d{3,4}$/;
-    const formattedPlate = dto.plate_number.toUpperCase().trim();
-    if (!plateRegex.test(formattedPlate)) {
-      throw new BadRequestException('Invalid plate number format (e.g., ABC 1234).');
+    // Validate plate format: cars and motorcycles, old and new layouts
+    if (typeof dto.plate_number !== 'string' || !isValidPlate(dto.plate_number)) {
+      throw new BadRequestException(PLATE_ERROR);
+    }
+    const formattedPlate = normalizePlate(dto.plate_number);
+
+    if (!VEHICLE_TYPES.includes(dto.vehicle_type)) {
+      throw new BadRequestException('Vehicle type must be: car, motorcycle, or bike');
     }
 
     const { data: existing } = await supabase
@@ -67,7 +74,13 @@ export class VehiclesService {
       .select()
       .single();
 
-    if (error) throw new BadRequestException(error.message);
+    if (error) {
+      // Two submissions at the same moment can both pass the check above
+      if ((error as any).code === '23505') {
+        throw new BadRequestException('Plate number is already registered.');
+      }
+      throw new BadRequestException(error.message);
+    }
 
     return {
       message: 'Vehicle registration submitted. Please wait for BMO User approval.',
@@ -177,7 +190,7 @@ export class VehiclesService {
   async updateVehicle(vehicleId: string, userId: string, dto: any) {
     const supabase = this.supabaseService.getClient();
 
-    // 1. Check ownership and status (ADDED plate_number to select)
+    // 1. Check ownership and status
     const { data: existing, error: fetchError } = await supabase
       .from('vehicles')
       .select('status, user_id, plate_number')
@@ -190,11 +203,14 @@ export class VehiclesService {
       throw new BadRequestException('Approved vehicles cannot be edited directly. Contact BMO support for changes.');
     }
 
-    // 2. Validate Plate Format (Task 3)
-    const plateRegex = /^[A-Z]{3}\s\d{3,4}$/;
-    const formattedPlate = dto.plate_number.toUpperCase().trim();
-    if (!plateRegex.test(formattedPlate)) {
-      throw new BadRequestException('Invalid plate number format (e.g., ABC 1234).');
+    // 2. Validate plate format and vehicle type
+    if (typeof dto?.plate_number !== 'string' || !isValidPlate(dto.plate_number)) {
+      throw new BadRequestException(PLATE_ERROR);
+    }
+    const formattedPlate = normalizePlate(dto.plate_number);
+
+    if (!VEHICLE_TYPES.includes(dto?.vehicle_type)) {
+      throw new BadRequestException('Vehicle type must be: car, motorcycle, or bike');
     }
 
     // 3. Check for duplicate plate if plate was changed
@@ -227,7 +243,12 @@ export class VehiclesService {
       .select()
       .single();
 
-    if (error) throw new BadRequestException(error.message);
+    if (error) {
+      if ((error as any).code === '23505') {
+        throw new BadRequestException('Plate number is already registered to another vehicle.');
+      }
+      throw new BadRequestException(error.message);
+    }
     return { message: 'Vehicle updated and set to pending.', vehicle: data };
   }
 }
