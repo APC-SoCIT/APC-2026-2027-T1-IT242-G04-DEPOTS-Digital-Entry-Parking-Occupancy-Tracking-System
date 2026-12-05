@@ -1,6 +1,72 @@
-// Uppercase, collapse spaces, and add the space in plates like "ABC1234"
+// Every plate layout DEPOTS accepts.
+// A = a letter, D = a digit, a space marks where a space is shown.
+// Keep this list in sync with depots-frontend/src/utils/plate.js.
+export const PLATE_TEMPLATES = [
+  'AAA DDDD', // cars, current format (ABC 1234)
+  'AAA DDD', // cars, older format (ABC 123)
+  'DDD AAA', // motorcycles (123 ABC)
+  'AA DDDDD', // motorcycles registered 2014 to 2016 (AB 12345)
+  'AA DDDD', // reported two-letter, four-digit plates
+  'DDDD AA', // reported four-digit, two-letter plates
+  'A DDD AA', // newer motorcycle layouts
+  'AA DDD A',
+  'D AAA DD',
+  'A DDDD A',
+  'A DA DDD',
+  'A DDA DD',
+  'DDDDDD', // 6-digit temporary plate
+];
+
+// Turns "AAA" or "AAADDDD" into a regex source like [A-Z]{3}\d{4}
+const runsSource = (compact: string): string => {
+  let out = '';
+  let i = 0;
+  while (i < compact.length) {
+    const ch = compact[i];
+    let j = i;
+    while (j < compact.length && compact[j] === ch) j++;
+    const n = j - i;
+    out += (ch === 'A' ? '[A-Z]' : '\\d') + (n > 1 ? `{${n}}` : '');
+    i = j;
+  }
+  return out;
+};
+
+const COMPILED = PLATE_TEMPLATES.map((template) => ({
+  template,
+  key: new RegExp(`^${runsSource(template.replace(/ /g, ''))}$`),
+}));
+
+// Letters and numbers only, uppercase: "abc-1234" becomes "ABC1234"
+export function plateKey(input: string): string {
+  return String(input ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+}
+
+const formatWithTemplate = (key: string, template: string): string => {
+  let out = '';
+  let k = 0;
+  for (const ch of template) {
+    if (ch === ' ') out += ' ';
+    else out += key[k++];
+  }
+  return out;
+};
+
+export function isValidPlate(input: string): boolean {
+  const raw = String(input ?? '').trim();
+  // Only letters, numbers, spaces and dashes are allowed in what the user typed
+  if (!raw || raw.length > 14 || !/^[A-Za-z0-9 -]+$/.test(raw)) return false;
+  const key = plateKey(raw);
+  return COMPILED.some((c) => c.key.test(key));
+}
+
+// Uppercase, tidy spacing, and put the space in the right place: "abc1234" becomes "ABC 1234"
 export function normalizePlate(input: string): string {
-  const p = (input || '').toUpperCase().replace(/\s+/g, ' ').trim();
-  const m = p.match(/^([A-Z]{3})\s?-?(\d{3,4})$/);
-  return m ? `${m[1]} ${m[2]}` : p;
+  const key = plateKey(input);
+  const match = COMPILED.find((c) => c.key.test(key));
+  if (match) return formatWithTemplate(key, match.template);
+  // Not a known layout: just tidy the spaces
+  return String(input ?? '').toUpperCase().replace(/\s+/g, ' ').trim();
 }
