@@ -2,8 +2,9 @@
 // A = a letter, D = a digit, a space marks where a space is shown.
 // Keep this list in sync with depots-frontend/src/utils/plate.js.
 export const PLATE_TEMPLATES = [
-  'AAA DDDD', // cars, current format (ABC 1234)
-  'AAA DDD', // cars, older format (ABC 123)
+  'AAA DDDD', // cars, current format (ABC 1234, NAA 1234)
+  'AAA DDD', // cars, older format / vanity (ABC 123, VIP 123)
+  'AAA DD', // vanity / special plates (ABC 12, VIP 12)
   'DDD AAA', // motorcycles (123 ABC)
   'AA DDDDD', // motorcycles registered 2014 to 2016 (AB 12345)
   'AA DDDD', // reported two-letter, four-digit plates
@@ -14,9 +15,11 @@ export const PLATE_TEMPLATES = [
   'A DDDD A',
   'A DA DDD',
   'A DDA DD',
+  'DDD DDDD', // diplomatic vehicles (100 1000)
+  'DDDDD', // other exempt / diplomatic 5-digit (12345, 10000)
   'DDDDDD', // 6-digit temporary plate
-  'DD', // protocol officials (2-digit)
-  'D', // protocol officials (1-digit)
+  'DD', // protocol officials (2-digit, e.g., 16)
+  'D', // protocol officials (1-digit, e.g., 1)
 ];
 
 // Turns "AAA" or "AAADDDD" into a regex source like [A-Z]{3}\d{4}
