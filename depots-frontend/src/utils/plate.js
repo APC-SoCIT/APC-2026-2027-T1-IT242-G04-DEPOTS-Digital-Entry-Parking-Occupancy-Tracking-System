@@ -6,8 +6,9 @@
 //   'focused' = only on the lines around the word "PLATE" (fewer false matches)
 //   'never'   = typed manually only
 export const PLATE_FORMATS = [
-  { template: 'AAA DDDD', scan: 'always' }, // cars, current (ABC 1234)
-  { template: 'AAA DDD', scan: 'always' }, // cars, older (ABC 123)
+  { template: 'AAA DDDD', scan: 'always' }, // cars, current (ABC 1234, NAA 1234)
+  { template: 'AAA DDD', scan: 'always' }, // cars, older format / vanity (ABC 123, VIP 123)
+  { template: 'AAA DD', scan: 'focused' }, // vanity / special plates (ABC 12, VIP 12)
   { template: 'DDD AAA', scan: 'always' }, // motorcycles (123 ABC)
   { template: 'AA DDDDD', scan: 'always' }, // motorcycles 2014 to 2016 (AB 12345)
   { template: 'AA DDDD', scan: 'focused' },
@@ -18,9 +19,11 @@ export const PLATE_FORMATS = [
   { template: 'A DDDD A', scan: 'focused' },
   { template: 'A DA DDD', scan: 'focused' },
   { template: 'A DDA DD', scan: 'focused' },
+  { template: 'DDD DDDD', scan: 'focused' }, // diplomatic vehicles (100 1000)
+  { template: 'DDDDD', scan: 'focused' }, // other exempt / diplomatic 5-digit (12345, 10000)
   { template: 'DDDDDD', scan: 'never' }, // 6-digit temporary plate
-  { template: 'DD', scan: 'focused' }, // protocol officials (2-digit)
-  { template: 'D', scan: 'focused' }, // protocol officials (1-digit)
+  { template: 'DD', scan: 'focused' }, // protocol officials (2-digit, e.g., 16)
+  { template: 'D', scan: 'focused' }, // protocol officials (1-digit, e.g., 1)
 ]
 
 // "AAA" or "AAADDDD" becomes a regex source like [A-Z]{3}\d{4}
