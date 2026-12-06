@@ -83,6 +83,15 @@
           </div>
         </div>
 
+        <!-- Staff RFID Card Binding Module -->
+        <div class="bg-white rounded-lg shadow p-4 sm:p-6 mb-6">
+          <h2 class="text-base sm:text-lg font-semibold text-[#1a3b5c] mb-4">Staff RFID Card Binding</h2>
+          <RfidBinder
+            :isStaff="true"
+            @card-bound="refreshData"
+          />
+        </div>
+
         <!-- Pending Vehicle Approvals -->
         <div class="bg-white rounded-lg shadow p-4 sm:p-6 mb-6">
           <h2 class="text-base sm:text-lg font-semibold text-[#1a3b5c] mb-4">Pending Vehicle Registrations</h2>
@@ -407,6 +416,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import VehicleLogsTab from '../components/VehicleLogsTab.vue'
 import VehicleDetailsModal from '../components/VehicleDetailsModal.vue'
+import RfidBinder from '../components/RfidBinder.vue'
 import { useNotify } from '../composables/useNotify'
 
 const router = useRouter()

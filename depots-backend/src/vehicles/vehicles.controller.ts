@@ -95,7 +95,23 @@ export class VehiclesController {
 
   // Edit/Update vehicle (Registered User only - Pending or Rejected status)
   @Patch(':id/edit')
-  async updateVehicle(@Param('id') id: string, @Body() body: any, @Req() req: any) {
-    return this.vehiclesService.updateVehicle(id, req.user.userId, body);
+  @UseInterceptors(FileInterceptor('or_cr_file'))
+  async updateVehicle(
+    @Param('id') id: string,
+    @Body() body: any,
+    @Req() req: any,
+    @UploadedFile() orCrFile?: any,
+  ) {
+    if (orCrFile) {
+      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+      if (!allowedTypes.includes(orCrFile.mimetype)) {
+        throw new BadRequestException('Invalid file type. Only PDF, JPG, and PNG are allowed.');
+      }
+      const maxSize = 10 * 1024 * 1024;
+      if (orCrFile.size > maxSize) {
+        throw new BadRequestException('File size exceeds 10MB limit.');
+      }
+    }
+    return this.vehiclesService.updateVehicle(id, req.user.userId, body, orCrFile);
   }
 }
