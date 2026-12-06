@@ -1,9 +1,9 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-[#1a3b5c] to-[#0f2338] flex items-center justify-center p-6">
+  <div class="min-h-screen bg-gradient-to-br from-[#1a3b5c] to-[#0f2338] flex items-center justify-center p-4 sm:p-6">
     <div class="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row">
-      <div class="md:w-1/2 bg-[#1a3b5c] text-white p-10 flex flex-col justify-between">
+      <div class="md:w-1/2 bg-[#1a3b5c] text-white p-6 sm:p-10 flex flex-col justify-between">
         <div>
-          <h1 class="text-4xl font-bold mb-2">DEPOTS</h1>
+          <h1 class="text-3xl sm:text-4xl font-bold mb-2">DEPOTS</h1>
           <p class="text-slate-300 text-sm mb-6">Basement Entry & Parking Occupancy Tracking System</p>
           <div class="space-y-3 text-sm text-slate-200">
             <p>Real-time slot monitoring</p>
@@ -14,26 +14,44 @@
         </div>
         <p class="text-xs text-slate-400 mt-8">DEPOTS v2.2 - Building Management Office</p>
       </div>
-      <div class="md:w-1/2 p-10 flex flex-col justify-center">
+      <div class="md:w-1/2 p-6 sm:p-10 flex flex-col justify-center">
         <h2 class="text-2xl font-bold text-[#1a3b5c] mb-2">Sign In</h2>
         <p class="text-sm text-gray-500 mb-6">Access your DEPOTS account</p>
         <form @submit.prevent="handleLogin" class="space-y-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">APC ID</label>
-            <input v-model="apcId" type="text" placeholder="e.g. APC-2024-001" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+            <input
+              v-model="apcId"
+              type="text"
+              placeholder="e.g. APC-2024-001"
+              class="w-full min-h-11 border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+            />
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
-            <input v-model="password" type="password" placeholder="Enter password" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+            <input
+              v-model="password"
+              type="password"
+              placeholder="Enter password"
+              class="w-full min-h-11 border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+            />
           </div>
-          <button type="submit" :disabled="loading" class="w-full bg-[#1a3b5c] text-white font-semibold py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50">
+          <button
+            type="submit"
+            :disabled="loading"
+            class="w-full min-h-11 bg-[#1a3b5c] text-white font-semibold px-4 py-2.5 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50"
+          >
             {{ loading ? 'Signing in...' : 'Sign In' }}
           </button>
         </form>
         <p v-if="error" class="text-red-500 text-sm mt-4 text-center">{{ error }}</p>
         <div class="mt-6 text-center space-y-2">
-          <router-link to="/register" class="block text-sm text-[#1a3b5c] font-medium hover:underline">Don't have an account? Register here</router-link>
-          <router-link to="/" class="block text-sm text-gray-500 hover:text-[#1a3b5c]">Back to Public Display</router-link>
+          <router-link to="/register" class="inline-flex items-center justify-center min-h-11 px-2 text-sm text-[#1a3b5c] font-medium hover:underline">
+            Don't have an account? Register here
+          </router-link>
+          <router-link to="/" class="inline-flex items-center justify-center min-h-11 px-2 text-sm text-gray-500 hover:text-[#1a3b5c]">
+            Back to Public Display
+          </router-link>
         </div>
       </div>
     </div>

@@ -2,51 +2,54 @@
   <div class="min-h-screen bg-slate-100 flex flex-col">
 
     <!-- Top Bar -->
-    <header class="bg-[#1a3b5c] text-white py-4 px-6 shadow-md flex justify-between items-center">
+    <header class="bg-[#1a3b5c] text-white py-4 px-4 sm:px-6 shadow-md flex flex-wrap justify-between items-center gap-3">
       <div>
-        <h1 class="text-2xl font-bold">DEPOTS</h1>
+        <h1 class="text-xl sm:text-2xl font-bold">DEPOTS</h1>
         <p class="text-xs text-slate-300">BMO Admin Dashboard</p>
       </div>
-      <div class="flex items-center gap-4">
-        <span class="text-sm">Welcome, {{ currentUser.full_name || 'BMO Admin' }}!</span>
-        <button @click="handleLogout" class="text-sm bg-white text-[#1a3b5c] px-3 py-1 rounded hover:bg-slate-200 transition">
+      <div class="flex items-center gap-3">
+        <span class="text-xs sm:text-sm hidden sm:inline">Welcome, {{ currentUser.full_name || 'BMO Admin' }}!</span>
+        <button
+          @click="handleLogout"
+          class="text-xs sm:text-sm bg-white text-[#1a3b5c] min-h-11 px-3 py-2 rounded hover:bg-slate-200 transition font-medium"
+        >
           Logout
         </button>
       </div>
     </header>
 
-    <main class="flex-1 p-6">
+    <main class="flex-1 p-4 sm:p-6">
 
       <!-- Metrics -->
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4 mb-6">
         <div class="bg-white rounded-lg shadow p-4">
-          <p class="text-sm text-gray-500">Total BMO Users</p>
-          <p class="text-3xl font-bold text-[#1a3b5c]">{{ totalBmoUsers }}</p>
+          <p class="text-xs sm:text-sm text-gray-500">Total BMO Users</p>
+          <p class="text-2xl sm:text-3xl font-bold text-[#1a3b5c]">{{ totalBmoUsers }}</p>
         </div>
         <div class="bg-white rounded-lg shadow p-4">
-          <p class="text-sm text-gray-500">Total Guards</p>
-          <p class="text-3xl font-bold text-[#1a3b5c]">{{ totalGuards }}</p>
+          <p class="text-xs sm:text-sm text-gray-500">Total Guards</p>
+          <p class="text-2xl sm:text-3xl font-bold text-[#1a3b5c]">{{ totalGuards }}</p>
         </div>
         <div class="bg-white rounded-lg shadow p-4">
-          <p class="text-sm text-gray-500">Pending Approvals</p>
-          <p class="text-3xl font-bold text-yellow-600">{{ pendingUsers.length }}</p>
+          <p class="text-xs sm:text-sm text-gray-500">Pending Approvals</p>
+          <p class="text-2xl sm:text-3xl font-bold text-yellow-600">{{ pendingUsers.length }}</p>
         </div>
         <div class="bg-white rounded-lg shadow p-4">
-          <p class="text-sm text-gray-500">Active Accounts</p>
-          <p class="text-3xl font-bold text-green-600">{{ approvedUsers.length }}</p>
+          <p class="text-xs sm:text-sm text-gray-500">Active Accounts</p>
+          <p class="text-2xl sm:text-3xl font-bold text-green-600">{{ approvedUsers.length }}</p>
         </div>
-        <div class="bg-white rounded-lg shadow p-4">
-          <p class="text-sm text-gray-500">Inactive Accounts</p>
-          <p class="text-3xl font-bold text-gray-500">{{ inactiveUsers.length }}</p>
+        <div class="bg-white rounded-lg shadow p-4 col-span-2 md:col-span-1">
+          <p class="text-xs sm:text-sm text-gray-500">Inactive Accounts</p>
+          <p class="text-2xl sm:text-3xl font-bold text-gray-500">{{ inactiveUsers.length }}</p>
         </div>
       </div>
 
       <!-- Tabs -->
-      <div class="flex flex-wrap gap-4 mb-6">
+      <div class="flex flex-wrap gap-2 sm:gap-4 mb-6">
         <button
           @click="activeTab = 'pending'"
           :class="[
-            'px-6 py-2 rounded-lg font-medium transition',
+            'px-4 sm:px-6 py-2.5 rounded-lg font-medium text-xs sm:text-sm transition min-h-11',
             activeTab === 'pending'
               ? 'bg-[#1a3b5c] text-white'
               : 'bg-white text-[#1a3b5c] hover:bg-gray-200'
@@ -57,7 +60,7 @@
         <button
           @click="activeTab = 'approved'"
           :class="[
-            'px-6 py-2 rounded-lg font-medium transition',
+            'px-4 sm:px-6 py-2.5 rounded-lg font-medium text-xs sm:text-sm transition min-h-11',
             activeTab === 'approved'
               ? 'bg-[#1a3b5c] text-white'
               : 'bg-white text-[#1a3b5c] hover:bg-gray-200'
@@ -68,7 +71,7 @@
         <button
           @click="activeTab = 'inactive'"
           :class="[
-            'px-6 py-2 rounded-lg font-medium transition',
+            'px-4 sm:px-6 py-2.5 rounded-lg font-medium text-xs sm:text-sm transition min-h-11',
             activeTab === 'inactive'
               ? 'bg-[#1a3b5c] text-white'
               : 'bg-white text-[#1a3b5c] hover:bg-gray-200'
@@ -79,71 +82,73 @@
       </div>
 
       <!-- Tab Content -->
-      <div class="bg-white rounded-lg shadow p-6">
+      <div class="bg-white rounded-lg shadow p-4 sm:p-6">
 
         <!-- Tab 1: Pending Requests -->
         <div v-if="activeTab === 'pending'">
-          <h2 class="text-lg font-bold text-[#1a3b5c] mb-4">Pending Account Requests</h2>
+          <h2 class="text-base sm:text-lg font-bold text-[#1a3b5c] mb-4">Pending Account Requests</h2>
 
           <p v-if="pendingUsers.length === 0" class="text-gray-500 text-sm py-4 text-center">
             No pending requests at the moment.
           </p>
 
-          <table v-else class="w-full text-sm">
-            <thead class="bg-slate-100 text-[#1a3b5c]">
-              <tr>
-                <th class="text-left px-3 py-2">Full Name</th>
-                <th class="text-left px-3 py-2">APC ID</th>
-                <th class="text-left px-3 py-2">APC ID File</th>
-                <th class="text-left px-3 py-2">Submitted</th>
-                <th class="text-left px-3 py-2">Assign Role & Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="u in pendingUsers" :key="u.id" class="border-b">
-                <td class="px-3 py-2 font-medium">{{ u.full_name }}</td>
-                <td class="px-3 py-2">{{ u.apc_id }}</td>
-                <td class="px-3 py-2">
-                  <a
-                    v-if="u.id_url"
-                    :href="u.id_url"
-                    target="_blank"
-                    class="text-blue-600 text-xs underline hover:text-blue-800"
-                  >
-                    View APC ID
-                  </a>
-                  <span v-else class="text-gray-400 text-xs">No file</span>
-                </td>
-                <td class="px-3 py-2 text-xs text-gray-500">{{ formatDate(u.created_at) }}</td>
-                <td class="px-3 py-2">
-                  <div class="flex gap-2 items-center">
-                    <select
-                      v-model="selectedRoles[u.id]"
-                      class="border border-gray-300 rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-[#1a3b5c]"
+          <div v-else class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-100 text-[#1a3b5c]">
+                <tr>
+                  <th class="text-left px-3 py-2">Full Name</th>
+                  <th class="text-left px-3 py-2">APC ID</th>
+                  <th class="text-left px-3 py-2">APC ID File</th>
+                  <th class="text-left px-3 py-2">Submitted</th>
+                  <th class="text-left px-3 py-2">Assign Role & Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="u in pendingUsers" :key="u.id" class="border-b">
+                  <td class="px-3 py-2 font-medium">{{ u.full_name }}</td>
+                  <td class="px-3 py-2">{{ u.apc_id }}</td>
+                  <td class="px-3 py-2">
+                    <a
+                      v-if="u.id_url"
+                      :href="u.id_url"
+                      target="_blank"
+                      class="text-blue-600 text-xs underline hover:text-blue-800"
                     >
-                      <option value="" disabled>Select role</option>
-                      <option v-for="r in assignableRoles" :key="r.value" :value="r.value">{{ r.label }}</option>
-                    </select>
-                    <button
-                      @click="approveUser(u.id)"
-                      :disabled="!selectedRoles[u.id]"
-                      class="bg-green-500 text-white px-3 py-1 rounded text-xs hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Approve
-                    </button>
-                    <button @click="openRejectModal(u)" class="bg-red-500 text-white px-3 py-1 rounded text-xs hover:bg-red-600">
-                      Reject
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                      View APC ID
+                    </a>
+                    <span v-else class="text-gray-400 text-xs">No file</span>
+                  </td>
+                  <td class="px-3 py-2 text-xs text-gray-500">{{ formatDate(u.created_at) }}</td>
+                  <td class="px-3 py-2">
+                    <div class="flex flex-wrap gap-2 items-center">
+                      <select
+                        v-model="selectedRoles[u.id]"
+                        class="border border-gray-300 rounded px-2 py-2 text-xs min-h-11 focus:outline-none focus:ring-1 focus:ring-[#1a3b5c]"
+                      >
+                        <option value="" disabled>Select role</option>
+                        <option v-for="r in assignableRoles" :key="r.value" :value="r.value">{{ r.label }}</option>
+                      </select>
+                      <button
+                        @click="approveUser(u.id)"
+                        :disabled="!selectedRoles[u.id]"
+                        class="bg-green-500 text-white min-h-11 px-3 py-1.5 rounded text-xs hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Approve
+                      </button>
+                      <button @click="openRejectModal(u)" class="bg-red-500 text-white min-h-11 px-3 py-1.5 rounded text-xs hover:bg-red-600">
+                        Reject
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <!-- Tab 2: Active Users -->
         <div v-if="activeTab === 'approved'">
-          <h2 class="text-lg font-bold text-[#1a3b5c] mb-4">Active Accounts</h2>
+          <h2 class="text-base sm:text-lg font-bold text-[#1a3b5c] mb-4">Active Accounts</h2>
 
           <!-- Search + role filter -->
           <div class="flex flex-col md:flex-row gap-3 mb-3">
@@ -151,11 +156,11 @@
               v-model="searchQuery"
               type="text"
               placeholder="Search by name or APC ID"
-              class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+              class="flex-1 border border-gray-300 rounded-lg px-3 py-2.5 text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
             />
             <select
               v-model="roleFilter"
-              class="md:w-56 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+              class="md:w-56 border border-gray-300 rounded-lg px-3 py-2.5 text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
             >
               <option value="">All roles</option>
               <option v-for="r in roleFilterOptions" :key="r.value" :value="r.value">{{ r.label }}</option>
@@ -163,7 +168,7 @@
             <button
               v-if="searchQuery || roleFilter"
               @click="clearFilters"
-              class="px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200"
+              class="px-4 py-2.5 text-sm min-h-11 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200"
             >
               Clear
             </button>
@@ -206,21 +211,21 @@
                     <div class="flex flex-wrap gap-2">
                       <button
                         @click="openEditAccount(u)"
-                        class="bg-[#1a3b5c] text-white px-2 py-1 rounded text-xs hover:bg-[#15304a]"
+                        class="bg-[#1a3b5c] text-white min-h-11 px-2.5 py-1.5 rounded text-xs hover:bg-[#15304a]"
                       >
                         Edit Account
                       </button>
                       <button
                         v-if="canChangeRole(u)"
                         @click="openEditRole(u)"
-                        class="bg-blue-600 text-white px-2 py-1 rounded text-xs hover:bg-blue-700"
+                        class="bg-blue-600 text-white min-h-11 px-2.5 py-1.5 rounded text-xs hover:bg-blue-700"
                       >
                         Edit Role
                       </button>
                       <button
                         v-if="canDeactivate(u)"
                         @click="openDeactivateModal(u)"
-                        class="bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600"
+                        class="bg-red-500 text-white min-h-11 px-2.5 py-1.5 rounded text-xs hover:bg-red-600"
                       >
                         Deactivate
                       </button>
@@ -234,7 +239,7 @@
 
         <!-- Tab 3: Inactive Users -->
         <div v-if="activeTab === 'inactive'">
-          <h2 class="text-lg font-bold text-[#1a3b5c] mb-4">Inactive Accounts</h2>
+          <h2 class="text-base sm:text-lg font-bold text-[#1a3b5c] mb-4">Inactive Accounts</h2>
 
           <p v-if="inactiveUsers.length === 0" class="text-gray-500 text-sm py-4 text-center">
             No inactive accounts.
@@ -271,7 +276,7 @@
                   <td class="px-3 py-2">
                     <button
                       @click="reactivateUser(u)"
-                      class="bg-green-500 text-white px-3 py-1 rounded text-xs hover:bg-green-600"
+                      class="bg-green-500 text-white min-h-11 px-3 py-1.5 rounded text-xs hover:bg-green-600"
                     >
                       Reactivate
                     </button>
@@ -292,7 +297,7 @@
       class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
       @click.self="closeRejectModal"
     >
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
         <h3 class="text-lg font-bold text-[#1a3b5c] mb-1">Reject Account Request</h3>
         <p class="text-sm text-gray-600 mb-4">
           You are about to reject
@@ -303,7 +308,7 @@
         <label class="block text-sm font-medium text-gray-700 mb-1">Reason *</label>
         <select
           v-model="rejectReason"
-          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+          class="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
         >
           <option value="" disabled>Select a reason</option>
           <option v-for="r in rejectReasons" :key="r.value" :value="r.value">{{ r.label }}</option>
@@ -326,13 +331,13 @@
         <p v-if="rejectError" class="text-red-500 text-sm mt-2">{{ rejectError }}</p>
 
         <div class="flex justify-end gap-3 mt-5">
-          <button @click="closeRejectModal" class="px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
+          <button @click="closeRejectModal" class="min-h-11 px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
             Cancel
           </button>
           <button
             @click="confirmReject"
             :disabled="!canConfirmReject || rejectLoading"
-            class="px-4 py-2 text-sm rounded-lg bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
+            class="min-h-11 px-4 py-2 text-sm rounded-lg bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ rejectLoading ? 'Rejecting...' : 'Confirm Rejection' }}
           </button>
@@ -346,7 +351,7 @@
       class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
       @click.self="closeEditModal"
     >
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
         <h3 class="text-lg font-bold text-[#1a3b5c] mb-1">Edit Account</h3>
         <p class="text-sm text-gray-600 mb-4">APC ID: {{ editTarget?.apc_id }}</p>
 
@@ -355,7 +360,7 @@
           v-model="editName"
           type="text"
           maxlength="100"
-          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+          class="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
         />
         <p v-if="!editNameValid" class="text-red-500 text-xs mt-1">Full name must be 2 to 100 characters.</p>
 
@@ -365,7 +370,7 @@
           type="text"
           maxlength="20"
           placeholder="e.g. 0917 123 4567"
-          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+          class="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
         />
         <p v-if="!editContactValid" class="text-red-500 text-xs mt-1">
           Use digits, +, spaces, dashes or parentheses (7 to 20 characters).
@@ -380,13 +385,13 @@
         <p v-if="editError" class="text-red-500 text-sm mt-3">{{ editError }}</p>
 
         <div class="flex justify-end gap-3 mt-5">
-          <button @click="closeEditModal" class="px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
+          <button @click="closeEditModal" class="min-h-11 px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
             Cancel
           </button>
           <button
             @click="confirmEditAccount"
             :disabled="!canSaveEdit || editLoading"
-            class="px-4 py-2 text-sm rounded-lg bg-[#1a3b5c] text-white hover:bg-[#15304a] disabled:opacity-50 disabled:cursor-not-allowed"
+            class="min-h-11 px-4 py-2 text-sm rounded-lg bg-[#1a3b5c] text-white hover:bg-[#15304a] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ editLoading ? 'Saving...' : 'Save Changes' }}
           </button>
@@ -400,7 +405,7 @@
       class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
       @click.self="closeRoleModal"
     >
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
         <h3 class="text-lg font-bold text-[#1a3b5c] mb-1">Edit Role</h3>
         <p class="text-sm text-gray-600 mb-4">
           <span class="font-semibold">{{ roleTarget?.full_name }}</span> ({{ roleTarget?.apc_id }}) is currently
@@ -410,7 +415,7 @@
         <label class="block text-sm font-medium text-gray-700 mb-1">New Role *</label>
         <select
           v-model="newRole"
-          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+          class="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
         >
           <option value="" disabled>Select a role</option>
           <option v-for="r in assignableRoles" :key="r.value" :value="r.value">{{ r.label }}</option>
@@ -422,13 +427,13 @@
         <p v-if="roleError" class="text-red-500 text-sm mt-3">{{ roleError }}</p>
 
         <div class="flex justify-end gap-3 mt-5">
-          <button @click="closeRoleModal" class="px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
+          <button @click="closeRoleModal" class="min-h-11 px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
             Cancel
           </button>
           <button
             @click="confirmChangeRole"
             :disabled="!canSaveRole || roleLoading"
-            class="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            class="min-h-11 px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ roleLoading ? 'Saving...' : 'Change Role' }}
           </button>
@@ -442,7 +447,7 @@
       class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
       @click.self="closeDeactivateModal"
     >
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
         <h3 class="text-lg font-bold text-[#1a3b5c] mb-1">Deactivate Account</h3>
         <p class="text-sm text-gray-600 mb-4">
           You are about to deactivate
@@ -454,7 +459,7 @@
         <label class="block text-sm font-medium text-gray-700 mb-1">Reason *</label>
         <select
           v-model="deactivateReason"
-          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+          class="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
         >
           <option value="" disabled>Select a reason</option>
           <option v-for="r in deactivationReasons" :key="r.value" :value="r.value">{{ r.label }}</option>
@@ -477,14 +482,14 @@
         <div class="flex justify-end gap-3 mt-5">
           <button
             @click="closeDeactivateModal"
-            class="px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200"
+            class="min-h-11 px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200"
           >
             Cancel
           </button>
           <button
             @click="confirmDeactivate"
             :disabled="!canConfirmDeactivate || deactivateLoading"
-            class="px-4 py-2 text-sm rounded-lg bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
+            class="min-h-11 px-4 py-2 text-sm rounded-lg bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ deactivateLoading ? 'Deactivating...' : 'Confirm Deactivation' }}
           </button>
@@ -799,7 +804,6 @@ const confirmEditAccount = async () => {
       return
     }
 
-    // If the admin edited their own name, keep the header in sync
     if (editTarget.value.id === currentUser.value.id) {
       currentUser.value = { ...currentUser.value, full_name: data.user.full_name }
       localStorage.setItem('depots_user', JSON.stringify(currentUser.value))
@@ -981,7 +985,6 @@ const formatDateTime = (dateStr) => {
   return new Date(dateStr).toLocaleString()
 }
 
-// "3 days, 4 hrs" / "5 hrs, 12 min" / "20 min"
 const formatDuration = (dateStr) => {
   if (!dateStr) return '-'
   const diff = Math.max(0, now.value - new Date(dateStr).getTime())

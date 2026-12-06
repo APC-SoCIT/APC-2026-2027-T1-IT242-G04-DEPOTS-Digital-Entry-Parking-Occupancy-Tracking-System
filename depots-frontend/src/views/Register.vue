@@ -1,11 +1,11 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-[#1a3b5c] to-[#0f2338] flex items-center justify-center p-6">
+  <div class="min-h-screen bg-gradient-to-br from-[#1a3b5c] to-[#0f2338] flex items-center justify-center p-4 sm:p-6">
     <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden">
-      <div class="bg-[#1a3b5c] text-white p-6">
+      <div class="bg-[#1a3b5c] text-white p-5 sm:p-6">
         <h1 class="text-2xl font-bold">DEPOTS Registration</h1>
         <p class="text-slate-300 text-sm">Create your account</p>
       </div>
-      <form @submit.prevent="handleRegister" class="p-8 space-y-5">
+      <form @submit.prevent="handleRegister" class="p-5 sm:p-8 space-y-5">
 
         <!-- Upload first, so the AI can fill in the fields -->
         <div>
@@ -14,10 +14,10 @@
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
             @change="handleFileUpload"
-            class="w-full border border-gray-300 rounded-lg px-4 py-2 file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:bg-[#1a3b5c] file:text-white file:text-sm file:cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+            class="w-full min-h-11 border border-gray-300 rounded-lg px-3 sm:px-4 py-2 text-sm file:mr-4 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-[#1a3b5c] file:text-white file:text-sm file:cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
           />
           <p class="text-xs text-gray-500 mt-1">Accepted: PDF, JPG, PNG · Max 10MB</p>
-          <p v-if="idFile" class="text-xs text-green-600 mt-1">Selected: {{ idFile.name }}</p>
+          <p v-if="idFile" class="text-xs text-green-600 mt-1 break-all">Selected: {{ idFile.name }}</p>
 
           <!-- AI Message -->
           <p v-if="aiStatus === 'Scanning ID...'" class="text-xs text-blue-500 mt-1">{{ aiMessage }}</p>
@@ -28,19 +28,39 @@
 
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-          <input v-model="fullName" type="text" placeholder="e.g. Juan Dela Cruz" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+          <input
+            v-model="fullName"
+            type="text"
+            placeholder="e.g. Juan Dela Cruz"
+            class="w-full min-h-11 border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+          />
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">APC ID</label>
-          <input v-model="apcId" type="text" placeholder="e.g. APC-2024-001" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+          <input
+            v-model="apcId"
+            type="text"
+            placeholder="e.g. APC-2024-001"
+            class="w-full min-h-11 border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+          />
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">APC Email <span class="text-red-500">*</span></label>
-          <input v-model="email" type="email" placeholder="e.g. juan@apc.edu.ph" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+          <input
+            v-model="email"
+            type="email"
+            placeholder="e.g. juan@apc.edu.ph"
+            class="w-full min-h-11 border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+          />
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
-          <input v-model="password" type="password" placeholder="Enter password" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+          <input
+            v-model="password"
+            type="password"
+            placeholder="Enter password"
+            class="w-full min-h-11 border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+          />
           <p class="text-xs text-gray-500 mt-1">Must be 8+ chars with 1 uppercase, 1 lowercase, 1 number, and 1 special character.</p>
         </div>
 
@@ -48,40 +68,48 @@
           <p>All new accounts require BMO Admin approval. The BMO Admin will verify your APC ID and assign your role before you can log in.</p>
         </div>
 
-        <!-- NEW: PRIVACY CHECKBOX -->
-        <div class="flex items-start pt-2">
-          <input 
-            type="checkbox" 
-            id="privacy" 
+        <!-- PRIVACY CHECKBOX -->
+        <div class="flex items-start gap-3 pt-1">
+          <input
+            type="checkbox"
+            id="privacy"
             v-model="agreedToPrivacy"
-            class="mt-1 mr-3 h-4 w-4 text-[#1a3b5c] focus:ring-[#1a3b5c] border-gray-300 rounded cursor-pointer"
+            class="mt-0.5 w-5 h-5 shrink-0 text-[#1a3b5c] focus:ring-[#1a3b5c] border-gray-300 rounded cursor-pointer"
           />
           <label for="privacy" class="text-sm text-gray-700 leading-snug cursor-pointer">
-            I agree to the 
-            <a href="#" @click.prevent="showPrivacyModal = true" class="text-[#1a3b5c] font-semibold underline hover:text-[#15304a]">
+            I agree to the
+            <button
+              type="button"
+              @click="showPrivacyModal = true"
+              class="text-[#1a3b5c] font-semibold underline hover:text-[#15304a] inline"
+            >
               Data Privacy Notice
-            </a> 
+            </button>
             and understand how my information will be collected, stored, and used.
           </label>
         </div>
 
-        <button 
-          type="submit" 
-          :disabled="loading || !agreedToPrivacy" 
-          class="w-full bg-[#1a3b5c] text-white font-semibold py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50 disabled:cursor-not-allowed"
+        <button
+          type="submit"
+          :disabled="loading || !agreedToPrivacy"
+          class="w-full min-h-11 bg-[#1a3b5c] text-white font-semibold px-4 py-2.5 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {{ loading ? 'Submitting...' : 'Create Account' }}
         </button>
         <p v-if="success" class="text-green-600 text-sm text-center font-medium">{{ successMessage }}</p>
         <p v-if="error" class="text-red-500 text-sm text-center">{{ error }}</p>
       </form>
-      <div class="px-8 pb-6 text-center space-y-2">
-        <router-link to="/login" class="block text-sm text-[#1a3b5c] font-medium hover:underline">Already have an account? Sign in</router-link>
-        <router-link to="/" class="block text-sm text-gray-500 hover:text-[#1a3b5c]">Back to Public Display</router-link>
+      <div class="px-5 sm:px-8 pb-6 text-center space-y-2">
+        <router-link to="/login" class="inline-flex items-center justify-center min-h-11 px-2 text-sm text-[#1a3b5c] font-medium hover:underline">
+          Already have an account? Sign in
+        </router-link>
+        <router-link to="/" class="inline-flex items-center justify-center min-h-11 px-2 text-sm text-gray-500 hover:text-[#1a3b5c]">
+          Back to Public Display
+        </router-link>
       </div>
     </div>
 
-    <!-- NEW: PRIVACY MODAL -->
+    <!-- PRIVACY MODAL -->
     <PrivacyModal :isOpen="showPrivacyModal" @close="showPrivacyModal = false" />
   </div>
 </template>
@@ -89,7 +117,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import Tesseract from 'tesseract.js'
-import PrivacyModal from '@/components/PrivacyModal.vue' // Ensure path is correct
+import PrivacyModal from '@/components/PrivacyModal.vue'
 import { useNotify } from '../composables/useNotify'
 
 const notify = useNotify()
@@ -125,7 +153,6 @@ const NOT_NAME_WORDS = [
 const toTitleCase = (str) =>
   str.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase())
 
-// Try to find a person's name from the OCR text
 const extractName = (text) => {
   const lines = text
     .split('\n')
@@ -142,18 +169,16 @@ const extractName = (text) => {
 
   if (candidates.length === 0) return ''
 
-  // Pick the longest candidate (names are usually the biggest text line)
   const best = candidates.sort((a, b) => b.length - a.length)[0]
   return toTitleCase(best.replace(/\s+,/g, ',').trim())
 }
 
-// Try to find the APC ID from the OCR text
 const extractApcId = (text) => {
   const upper = text.toUpperCase()
   const match =
-    upper.match(/\bAPC[-\s]?\d{4}[-\s]?\d{3,6}\b/) || // APC-2024-001
-    upper.match(/\b\d{4}[-\s]?\d{4,7}\b/) ||           // 2024-123456
-    upper.match(/\b\d{2}[-\s]?\d{4,7}[-\s]?\d{0,3}\b/) // 23-1234-567 style
+    upper.match(/\bAPC[-\s]?\d{4}[-\s]?\d{3,6}\b/) ||
+    upper.match(/\b\d{4}[-\s]?\d{4,7}\b/) ||
+    upper.match(/\b\d{2}[-\s]?\d{4,7}[-\s]?\d{0,3}\b/)
   return match ? match[0].replace(/\s+/g, '-') : ''
 }
 
@@ -162,7 +187,7 @@ const handleFileUpload = async (event) => {
   if (!file) return
 
   const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png']
-  const maxSize = 10 * 1024 * 1024 // 10MB
+  const maxSize = 10 * 1024 * 1024
 
   if (!allowedTypes.includes(file.type)) {
     error.value = 'Invalid file type. Only PDF, JPG, and PNG are allowed.'
@@ -182,7 +207,6 @@ const handleFileUpload = async (event) => {
   idFile.value = file
   aiMessage.value = ''
 
-  // Tesseract.js reads images only, not PDFs
   if (file.type === 'application/pdf') {
     aiStatus.value = 'warning'
     aiMessage.value = '⚠ AI scan works on images only. Please fill in the fields manually.'
@@ -194,7 +218,7 @@ const handleFileUpload = async (event) => {
 
   try {
     const { data: { text } } = await Tesseract.recognize(file, 'eng')
-    console.log('OCR TEXT:', text) // check this in the console (F12) to tune the patterns
+    console.log('OCR TEXT:', text)
 
     const foundName = extractName(text)
     const foundId = extractApcId(text)
@@ -236,15 +260,15 @@ const handleRegister = async () => {
     error.value = 'Please enter your APC email.'
     return
   }
-  
+
   if (!email.value.endsWith('@apc.edu.ph')) {
     error.value = 'Please use your official APC email (@apc.edu.ph).'
     return
   }
 
-  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_\-+=])[A-Za-z\d@$!%*?&#^()_\-+=]{8,}$/;
+  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_\-+=])[A-Za-z\d@$!%*?&#^()_\-+=]{8,}$/
   if (!passwordRegex.test(password.value)) {
-    error.value = 'Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character.';
+    error.value = 'Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character.'
     return
   }
 
@@ -285,7 +309,7 @@ const handleRegister = async () => {
     idFile.value = null
     aiStatus.value = ''
     aiMessage.value = ''
-    agreedToPrivacy.value = false // Reset checkbox
+    agreedToPrivacy.value = false
   } catch (err) {
     error.value = 'Server error. Please try again.'
   } finally {
