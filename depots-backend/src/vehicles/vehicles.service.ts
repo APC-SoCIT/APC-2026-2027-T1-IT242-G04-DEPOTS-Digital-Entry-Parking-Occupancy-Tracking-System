@@ -187,13 +187,13 @@ export class VehiclesService {
   }
 
   // Update a pending/rejected vehicle (Task 2 & 3)
-  async updateVehicle(vehicleId: string, userId: string, dto: any) {
+  async updateVehicle(vehicleId: string, userId: string, dto: any, orCrFile?: any) {
     const supabase = this.supabaseService.getClient();
 
     // 1. Check ownership and status
     const { data: existing, error: fetchError } = await supabase
       .from('vehicles')
-      .select('status, user_id, plate_number')
+      .select('status, user_id, plate_number, or_cr_url')
       .eq('id', vehicleId)
       .single();
 
@@ -225,14 +225,29 @@ export class VehiclesService {
       if (duplicate) throw new BadRequestException('Plate number is already registered to another vehicle.');
     }
 
-    // 4. Update and reset to pending
+    // 4. Handle optional OR/CR file upload
+    let orCrUrl = existing.or_cr_url;
+    if (orCrFile) {
+      const fileExt = orCrFile.originalname.split('.').pop();
+      const fileName = `${formattedPlate}-${Date.now()}.${fileExt}`;
+      const filePath = `${userId}/${fileName}`;
+
+      orCrUrl = await this.supabaseService.uploadFile(
+        'or-cr-documents',
+        filePath,
+        orCrFile,
+      );
+    }
+
+    // 5. Update and reset to pending
     const { data, error } = await supabase
       .from('vehicles')
       .update({
         plate_number: formattedPlate,
         vehicle_type: dto.vehicle_type,
-        or_cr_number: dto.or_cr_number,
-        school_year: dto.school_year,
+        or_cr_number: dto.or_cr_number || null,
+        school_year: dto.school_year || null,
+        or_cr_url: orCrUrl,
         status: 'pending', // Reset to pending
         rejection_reason: null,
         rejection_remarks: null,

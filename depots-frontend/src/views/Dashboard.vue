@@ -247,6 +247,21 @@
             <label class="block text-sm font-medium text-gray-700 mb-1">School Year</label>
             <input v-model="editForm.school_year" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
           </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Replace OR/CR Document (Optional)</label>
+            <input
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              @change="handleEditFileChange"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:bg-[#1a3b5c] file:text-white file:text-xs file:cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+            />
+            <p class="text-xs text-gray-500 mt-1">Accepted: PDF, JPG, PNG · Max 10MB</p>
+            <p v-if="editFile" class="text-xs text-green-600 mt-1">New file selected: {{ editFile.name }}</p>
+            <p v-else-if="editForm.or_cr_url" class="text-xs text-gray-600 mt-1">
+              Current document attached. Upload a new file only if you need to replace it.
+            </p>
+          </div>
         </div>
 
         <div class="flex gap-3 mt-6">
@@ -306,7 +321,8 @@ const orCrAiMessage = ref('')
 
 // Edit Modal State
 const showEditModal = ref(false)
-const editForm = ref({ id: '', plate_number: '', vehicle_type: '', or_cr_number: '', school_year: '' })
+const editForm = ref({ id: '', plate_number: '', vehicle_type: '', or_cr_number: '', school_year: '', or_cr_url: '' })
+const editFile = ref(null)
 const editPlateError = ref(false)
 const editLoading = ref(false)
 
@@ -486,6 +502,33 @@ const handleFileUpload = async (event) => {
   }
 }
 
+const handleEditFileChange = (event) => {
+  const file = event.target.files[0]
+  if (!file) {
+    editFile.value = null
+    return
+  }
+
+  const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png']
+  const maxSize = 10 * 1024 * 1024
+
+  if (!allowedTypes.includes(file.type)) {
+    notify.error('Invalid file type. Only PDF, JPG, and PNG are allowed.')
+    editFile.value = null
+    event.target.value = ''
+    return
+  }
+
+  if (file.size > maxSize) {
+    notify.error('File size exceeds 10MB limit.')
+    editFile.value = null
+    event.target.value = ''
+    return
+  }
+
+  editFile.value = file
+}
+
 const handleRegisterVehicle = async () => {
   vehicleError.value = ''
 
@@ -551,7 +594,9 @@ const openEditModal = (vehicle) => {
     vehicle_type: vehicle.vehicle_type,
     or_cr_number: vehicle.or_cr_number || '',
     school_year: vehicle.school_year || '',
+    or_cr_url: vehicle.or_cr_url || '',
   }
+  editFile.value = null
   editPlateError.value = false
   showEditModal.value = true
 }
@@ -564,24 +609,28 @@ const submitEditVehicle = async () => {
   editLoading.value = true
 
   try {
+    const formData = new FormData()
+    formData.append('plate_number', normalizePlate(editForm.value.plate_number))
+    formData.append('vehicle_type', editForm.value.vehicle_type)
+    formData.append('or_cr_number', editForm.value.or_cr_number || '')
+    formData.append('school_year', editForm.value.school_year || '')
+    if (editFile.value) {
+      formData.append('or_cr_file', editFile.value)
+    }
+
     const res = await fetch(`${API}/api/vehicles/${editForm.value.id}/edit`, {
       method: 'PATCH',
       headers: {
         Authorization: `Bearer ${getToken()}`,
-        'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        plate_number: normalizePlate(editForm.value.plate_number),
-        vehicle_type: editForm.value.vehicle_type,
-        or_cr_number: editForm.value.or_cr_number,
-        school_year: editForm.value.school_year,
-      }),
+      body: formData,
     })
 
     const data = await res.json().catch(() => ({}))
 
     if (res.ok) {
       showEditModal.value = false
+      editFile.value = null
       await fetchVehicles()
       notify.success('Vehicle updated and set to pending.')
     } else {

@@ -27,6 +27,52 @@ export class GateService {
     return data && data.length > 0 ? data[0] : null;
   }
 
+  // Ensures a user cannot have more than 1 vehicle active inside at the same time
+  private async checkUserActiveParkingLog(supabase: any, userId: string) {
+    const active = await this.findOpenLog(supabase, 'user_id', userId);
+    if (active) {
+      throw new BadRequestException(
+        'User already has an active vehicle parked inside the facility. Limit is 1 vehicle per user.',
+      );
+    }
+  }
+
+  // Gate Entry verification before granting access
+  async processEntry(identifier: string, staffId: string) {
+    const raw = (identifier || '').toString().trim();
+    if (!raw || raw.length > 64) {
+      throw new BadRequestException('Enter a plate number or card UID.');
+    }
+
+    const supabase = this.supabaseService.getClient();
+
+    // 1. Registered user card check
+    const { data: cards, error: cardError } = await supabase
+      .from('rfid_cards')
+      .select('user_id')
+      .eq('card_uid', raw)
+      .order('issued_at', { ascending: false })
+      .limit(1);
+
+    if (cardError) throw new BadRequestException(cardError.message);
+    if (cards && cards.length > 0 && cards[0].user_id) {
+      const userId = cards[0].user_id;
+      await this.checkUserActiveParkingLog(supabase, userId);
+    }
+
+    // 2. Plate lookup check
+    const plate = normalizePlate(raw);
+    const { data: vehicles } = await supabase
+      .from('vehicles')
+      .select('id, user_id')
+      .eq('plate_number', plate)
+      .limit(1);
+
+    if (vehicles && vehicles.length > 0 && vehicles[0].user_id) {
+      await this.checkUserActiveParkingLog(supabase, vehicles[0].user_id);
+    }
+  }
+
   // Works out which open parking log the input points to:
   // a registered card UID, a visitor card UID, or a plate number
   private async resolveOpenLog(supabase: any, raw: string) {
