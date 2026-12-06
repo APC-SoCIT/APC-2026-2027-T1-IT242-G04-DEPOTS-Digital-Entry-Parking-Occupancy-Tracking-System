@@ -2,11 +2,16 @@ import {
   Injectable,
   BadRequestException,
   UnauthorizedException,
+  HttpException,
+  HttpStatus,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { SupabaseService } from '../supabase/supabase.service';
 import { LoginDto } from './dto/login.dto';
+
+const MAX_FAILED_LOGIN_ATTEMPTS = 8;
+const LOCKOUT_DURATION_MS = 2 * 60 * 1000; // 2 minutes
 
 @Injectable()
 export class AuthService {
@@ -91,6 +96,18 @@ export class AuthService {
     };
   }
 
+  private throwTooManyAttempts(retryAfterSeconds: number): never {
+    const safeSeconds = Math.max(1, Math.ceil(retryAfterSeconds));
+    throw new HttpException(
+      {
+        statusCode: HttpStatus.TOO_MANY_REQUESTS,
+        message: `Too many failed login attempts. Please try again in ${safeSeconds} seconds.`,
+        retry_after: safeSeconds,
+      },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  }
+
   async login(dto: LoginDto) {
     const supabase = this.supabaseService.getClient();
 
@@ -104,12 +121,48 @@ export class AuthService {
       throw new UnauthorizedException('Invalid APC ID or password.');
     }
 
+    const nowMs = Date.now();
+    if (user.lockout_until) {
+      const lockoutUntilMs = new Date(user.lockout_until).getTime();
+      if (lockoutUntilMs > nowMs) {
+        const remainingSeconds = Math.ceil((lockoutUntilMs - nowMs) / 1000);
+        this.throwTooManyAttempts(remainingSeconds);
+      }
+    }
+
     if (!user.password_hash) {
       throw new UnauthorizedException('Account has no password set.');
     }
 
     const passwordValid = await bcrypt.compare(dto.password, user.password_hash);
     if (!passwordValid) {
+      const currentAttempts =
+        user.lockout_until && new Date(user.lockout_until).getTime() <= nowMs
+          ? 0
+          : Number(user.failed_login_attempts || 0);
+      const nextAttempts = currentAttempts + 1;
+
+      if (nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
+        const lockoutUntilIso = new Date(nowMs + LOCKOUT_DURATION_MS).toISOString();
+        await supabase
+          .from('system_users')
+          .update({
+            failed_login_attempts: 0,
+            lockout_until: lockoutUntilIso,
+          })
+          .eq('id', user.id);
+
+        this.throwTooManyAttempts(LOCKOUT_DURATION_MS / 1000);
+      }
+
+      await supabase
+        .from('system_users')
+        .update({
+          failed_login_attempts: nextAttempts,
+          lockout_until: null,
+        })
+        .eq('id', user.id);
+
       throw new UnauthorizedException('Invalid APC ID or password.');
     }
 
@@ -135,10 +188,14 @@ export class AuthService {
       throw new UnauthorizedException('Account is not active.');
     }
 
-    // Record the login time (used by the admin dashboard)
+    // Reset lockout counters and record the login time
     await supabase
       .from('system_users')
-      .update({ last_login_at: new Date().toISOString() })
+      .update({
+        failed_login_attempts: 0,
+        lockout_until: null,
+        last_login_at: new Date().toISOString(),
+      })
       .eq('id', user.id);
 
     const payload = {
