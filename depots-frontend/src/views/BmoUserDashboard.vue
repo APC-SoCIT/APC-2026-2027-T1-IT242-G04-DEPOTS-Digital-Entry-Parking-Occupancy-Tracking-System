@@ -2,17 +2,23 @@
   <div class="min-h-screen bg-slate-100 flex flex-col">
 
     <!-- Top Bar -->
-    <header class="bg-[#1a3b5c] text-white py-4 px-6 shadow-md flex justify-between items-center">
+    <header class="bg-[#1a3b5c] text-white py-4 px-4 sm:px-6 shadow-md flex flex-wrap justify-between items-center gap-3">
       <div>
-        <h1 class="text-2xl font-bold">DEPOTS</h1>
+        <h1 class="text-xl sm:text-2xl font-bold">DEPOTS</h1>
         <p class="text-xs text-slate-300">BMO User Dashboard</p>
       </div>
-      <div class="flex items-center gap-4">
-        <button @click="showLogbookModal = true" class="text-sm bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 transition">
+      <div class="flex items-center flex-wrap gap-2 sm:gap-4">
+        <button
+          @click="showLogbookModal = true"
+          class="text-xs sm:text-sm bg-green-500 text-white min-h-11 px-3 py-2 rounded hover:bg-green-600 transition font-medium"
+        >
           Generate Logbook
         </button>
-        <span class="text-sm">Welcome, {{ currentUser.full_name || 'BMO User' }}!</span>
-        <button @click="handleLogout" class="text-sm bg-white text-[#1a3b5c] px-3 py-1 rounded hover:bg-slate-200 transition">
+        <span class="text-xs sm:text-sm hidden sm:inline">Welcome, {{ currentUser.full_name || 'BMO User' }}!</span>
+        <button
+          @click="handleLogout"
+          class="text-xs sm:text-sm bg-white text-[#1a3b5c] min-h-11 px-3 py-2 rounded hover:bg-slate-200 transition font-medium"
+        >
           Logout
         </button>
       </div>
@@ -21,19 +27,31 @@
     <!-- PARKING FULL banner -->
     <div
       v-if="isParkingFull"
-      class="bg-red-600 text-white text-center py-3 px-6 font-black text-xl tracking-widest"
+      class="bg-red-600 text-white text-center py-3 px-4 font-black text-lg sm:text-xl tracking-widest"
     >
       PARKING FULL — ENTRY BLOCKED
     </div>
 
-    <main class="flex-1 p-6">
+    <main class="flex-1 p-4 sm:p-6">
 
       <!-- TABS -->
-      <div class="flex gap-4 mb-6">
-        <button @click="activeTab = 'dashboard'" :class="['px-6 py-2 rounded-lg font-medium transition', activeTab === 'dashboard' ? 'bg-[#1a3b5c] text-white' : 'bg-white text-[#1a3b5c] hover:bg-gray-200']">
+      <div class="flex gap-2 sm:gap-4 mb-6">
+        <button
+          @click="activeTab = 'dashboard'"
+          :class="[
+            'px-4 sm:px-6 py-2.5 rounded-lg font-medium text-sm transition min-h-11',
+            activeTab === 'dashboard' ? 'bg-[#1a3b5c] text-white' : 'bg-white text-[#1a3b5c] hover:bg-gray-200'
+          ]"
+        >
           Dashboard
         </button>
-        <button @click="activeTab = 'logs'" :class="['px-6 py-2 rounded-lg font-medium transition', activeTab === 'logs' ? 'bg-[#1a3b5c] text-white' : 'bg-white text-[#1a3b5c] hover:bg-gray-200']">
+        <button
+          @click="activeTab = 'logs'"
+          :class="[
+            'px-4 sm:px-6 py-2.5 rounded-lg font-medium text-sm transition min-h-11',
+            activeTab === 'logs' ? 'bg-[#1a3b5c] text-white' : 'bg-white text-[#1a3b5c] hover:bg-gray-200'
+          ]"
+        >
           Vehicle Logs
         </button>
       </div>
@@ -42,32 +60,32 @@
       <div v-if="activeTab === 'dashboard'">
 
         <!-- Metrics -->
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4 mb-6">
           <div class="bg-white rounded-lg shadow p-4">
-            <p class="text-sm text-gray-500">Total Slots</p>
-            <p class="text-3xl font-bold text-[#1a3b5c]">{{ summary.total }}</p>
+            <p class="text-xs sm:text-sm text-gray-500">Total Slots</p>
+            <p class="text-2xl sm:text-3xl font-bold text-[#1a3b5c]">{{ summary.total }}</p>
           </div>
           <div class="bg-white rounded-lg shadow p-4">
-            <p class="text-sm text-gray-500">Available</p>
-            <p class="text-3xl font-bold text-green-600">{{ summary.available }}</p>
+            <p class="text-xs sm:text-sm text-gray-500">Available</p>
+            <p class="text-2xl sm:text-3xl font-bold text-green-600">{{ summary.available }}</p>
           </div>
           <div class="bg-white rounded-lg shadow p-4">
-            <p class="text-sm text-gray-500">Occupied</p>
-            <p class="text-3xl font-bold text-red-600">{{ summary.occupied }}</p>
+            <p class="text-xs sm:text-sm text-gray-500">Occupied</p>
+            <p class="text-2xl sm:text-3xl font-bold text-red-600">{{ summary.occupied }}</p>
           </div>
           <div class="bg-white rounded-lg shadow p-4">
-            <p class="text-sm text-gray-500">Unavailable</p>
-            <p class="text-3xl font-bold text-blue-600">{{ summary.unavailable }}</p>
+            <p class="text-xs sm:text-sm text-gray-500">Unavailable</p>
+            <p class="text-2xl sm:text-3xl font-bold text-blue-600">{{ summary.unavailable }}</p>
           </div>
-          <div class="bg-white rounded-lg shadow p-4">
-            <p class="text-sm text-gray-500">Pending Approvals</p>
-            <p class="text-3xl font-bold text-yellow-600">{{ pendingVehicles.length }}</p>
+          <div class="bg-white rounded-lg shadow p-4 col-span-2 md:col-span-1">
+            <p class="text-xs sm:text-sm text-gray-500">Pending Approvals</p>
+            <p class="text-2xl sm:text-3xl font-bold text-yellow-600">{{ pendingVehicles.length }}</p>
           </div>
         </div>
 
         <!-- Pending Vehicle Approvals -->
-        <div class="bg-white rounded-lg shadow p-6 mb-6">
-          <h2 class="text-lg font-semibold text-[#1a3b5c] mb-4">Pending Vehicle Registrations</h2>
+        <div class="bg-white rounded-lg shadow p-4 sm:p-6 mb-6">
+          <h2 class="text-base sm:text-lg font-semibold text-[#1a3b5c] mb-4">Pending Vehicle Registrations</h2>
           <div v-if="pendingVehicles.length === 0" class="text-gray-500 text-sm py-4 text-center">
             No pending vehicle registrations.
           </div>
@@ -97,9 +115,9 @@
                   <td class="px-3 py-2 text-xs text-gray-500">{{ formatDate(v.created_at) }}</td>
                   <td class="px-3 py-2">
                     <div class="flex gap-2">
-                      <button @click="detailsVehicleId = v.id" class="bg-[#1a3b5c] text-white px-3 py-1 rounded text-xs hover:bg-[#15304a]">Details</button>
-                      <button @click="approveVehicle(v.id)" class="bg-green-500 text-white px-3 py-1 rounded text-xs hover:bg-green-600">Approve</button>
-                      <button @click="openRejectModal(v.id)" class="bg-red-500 text-white px-3 py-1 rounded text-xs hover:bg-red-600">Reject</button>
+                      <button @click="detailsVehicleId = v.id" class="bg-[#1a3b5c] text-white min-h-11 px-3 py-1.5 rounded text-xs hover:bg-[#15304a]">Details</button>
+                      <button @click="approveVehicle(v.id)" class="bg-green-500 text-white min-h-11 px-3 py-1.5 rounded text-xs hover:bg-green-600">Approve</button>
+                      <button @click="openRejectModal(v.id)" class="bg-red-500 text-white min-h-11 px-3 py-1.5 rounded text-xs hover:bg-red-600">Reject</button>
                     </div>
                   </td>
                 </tr>
@@ -113,7 +131,7 @@
 
           <!-- Live Slot Map -->
           <div class="lg:col-span-2 bg-white rounded-lg shadow p-4">
-            <h2 class="text-lg font-semibold text-[#1a3b5c] mb-3">Live Slot Map</h2>
+            <h2 class="text-base sm:text-lg font-semibold text-[#1a3b5c] mb-3">Live Slot Map</h2>
 
             <p v-if="slotsError" class="text-red-500 text-sm mb-2">{{ slotsError }}</p>
             <p v-else-if="slots.length === 0" class="text-gray-500 text-sm mb-2">No slots found.</p>
@@ -125,12 +143,12 @@
                 type="button"
                 @click="openPopover(slot, $event)"
                 :class="slotClass(slot)"
-                class="h-10 rounded flex items-center justify-center text-white text-xs font-bold hover:ring-2 hover:ring-[#1a3b5c] transition"
+                class="h-11 rounded flex items-center justify-center text-white text-xs font-bold hover:ring-2 hover:ring-[#1a3b5c] transition"
               >
                 {{ slot.slot_label }}
               </button>
             </div>
-            <div class="flex flex-wrap gap-4 mt-4 text-sm">
+            <div class="flex flex-wrap gap-3 sm:gap-4 mt-4 text-xs sm:text-sm">
               <span class="flex items-center gap-1"><span class="w-4 h-4 bg-green-500 rounded"></span> Free</span>
               <span class="flex items-center gap-1"><span class="w-4 h-4 bg-red-500 rounded"></span> Occupied</span>
               <span class="flex items-center gap-1"><span class="w-4 h-4 bg-blue-500 rounded"></span> Unavailable</span>
@@ -141,7 +159,7 @@
 
           <!-- Recent Entries -->
           <div class="bg-white rounded-lg shadow p-4">
-            <h2 class="text-lg font-semibold text-[#1a3b5c] mb-3">Recent Entries</h2>
+            <h2 class="text-base sm:text-lg font-semibold text-[#1a3b5c] mb-3">Recent Entries</h2>
             <p v-if="recentEntries.length === 0" class="text-gray-500 text-sm py-2">No recent entries.</p>
             <ul v-else class="divide-y divide-gray-200">
               <li v-for="entry in recentEntries" :key="entry.event_id" class="py-2 text-sm">
@@ -155,7 +173,7 @@
         <!-- Analytics (sample data) -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-white rounded-lg shadow p-4">
-            <h2 class="text-lg font-semibold text-[#1a3b5c] mb-1">Peak Hours</h2>
+            <h2 class="text-base sm:text-lg font-semibold text-[#1a3b5c] mb-1">Peak Hours</h2>
             <p class="text-xs text-gray-400 mb-3">Sample data</p>
             <div class="flex items-end gap-2 h-40">
               <div v-for="hour in peakHours" :key="hour.label" class="flex-1 flex flex-col items-center">
@@ -165,7 +183,7 @@
             </div>
           </div>
           <div class="bg-white rounded-lg shadow p-4">
-            <h2 class="text-lg font-semibold text-[#1a3b5c] mb-1">User Type Breakdown</h2>
+            <h2 class="text-base sm:text-lg font-semibold text-[#1a3b5c] mb-1">User Type Breakdown</h2>
             <p class="text-xs text-gray-400 mb-3">Sample data</p>
             <ul class="space-y-2 text-sm">
               <li v-for="user in userBreakdown" :key="user.label" class="flex justify-between">
@@ -178,7 +196,7 @@
       </div>
 
       <!-- VEHICLE LOGS TAB -->
-      <div v-if="activeTab === 'logs'" class="bg-white rounded-lg shadow p-6">
+      <div v-if="activeTab === 'logs'" class="bg-white rounded-lg shadow p-4 sm:p-6">
         <VehicleLogsTab />
       </div>
 
@@ -224,7 +242,7 @@
       <button
         v-if="popoverSlot.is_unavailable"
         @click="openClearConfirm"
-        class="w-full bg-blue-600 text-white text-sm py-2 rounded-lg hover:bg-blue-700 transition"
+        class="w-full min-h-11 bg-blue-600 text-white text-sm py-2 rounded-lg hover:bg-blue-700 transition"
       >
         Clear Override
       </button>
@@ -232,7 +250,7 @@
       <button
         v-else-if="popoverSlot.status === 'free'"
         @click="openUnavailableModal"
-        class="w-full bg-[#1a3b5c] text-white text-sm py-2 rounded-lg hover:bg-[#15304a] transition"
+        class="w-full min-h-11 bg-[#1a3b5c] text-white text-sm py-2 rounded-lg hover:bg-[#15304a] transition"
       >
         Mark Unavailable
       </button>
@@ -248,7 +266,7 @@
       class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
       @click.self="closeUnavailableModal"
     >
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
         <h3 class="text-lg font-bold text-[#1a3b5c] mb-1">Mark Slot Unavailable</h3>
         <p class="text-sm text-gray-600 mb-4">
           Slot <span class="font-semibold">{{ popoverSlot?.slot_label }}</span> will be blocked from use until you clear the override.
@@ -257,7 +275,7 @@
         <label class="block text-sm font-medium text-gray-700 mb-1">Reason *</label>
         <select
           v-model="unavailableReason"
-          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+          class="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
         >
           <option value="" disabled>Select a reason</option>
           <option v-for="r in unavailableReasons" :key="r.value" :value="r.value">{{ r.label }}</option>
@@ -278,13 +296,13 @@
         <p v-if="unavailableError" class="text-red-500 text-sm mt-3">{{ unavailableError }}</p>
 
         <div class="flex justify-end gap-3 mt-5">
-          <button @click="closeUnavailableModal" class="px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
+          <button @click="closeUnavailableModal" class="min-h-11 px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
             Cancel
           </button>
           <button
             @click="confirmUnavailable"
             :disabled="!canConfirmUnavailable || unavailableLoading"
-            class="px-4 py-2 text-sm rounded-lg bg-[#1a3b5c] text-white hover:bg-[#15304a] disabled:opacity-50 disabled:cursor-not-allowed"
+            class="min-h-11 px-4 py-2 text-sm rounded-lg bg-[#1a3b5c] text-white hover:bg-[#15304a] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ unavailableLoading ? 'Saving...' : 'Mark Unavailable' }}
           </button>
@@ -298,20 +316,20 @@
       class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
       @click.self="closeClearConfirm"
     >
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6 max-h-[90vh] overflow-y-auto">
         <h3 class="text-lg font-bold text-[#1a3b5c] mb-2">Clear Override?</h3>
         <p class="text-sm text-gray-600">
           Slot <span class="font-semibold">{{ popoverSlot?.slot_label }}</span> will return to its normal state and can be used again.
         </p>
         <p v-if="clearError" class="text-red-500 text-sm mt-3">{{ clearError }}</p>
         <div class="flex justify-end gap-3 mt-5">
-          <button @click="closeClearConfirm" class="px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
+          <button @click="closeClearConfirm" class="min-h-11 px-4 py-2 text-sm rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">
             Cancel
           </button>
           <button
             @click="confirmClear"
             :disabled="clearLoading"
-            class="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+            class="min-h-11 px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {{ clearLoading ? 'Clearing...' : 'Clear Override' }}
           </button>
@@ -320,30 +338,30 @@
     </div>
 
     <!-- Logbook Modal -->
-    <div v-if="showLogbookModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
+    <div v-if="showLogbookModal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
         <h2 class="text-xl font-bold text-[#1a3b5c] mb-4">Generate Printable Logbook</h2>
         <div class="space-y-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
-            <input v-model="logbookStartDate" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+            <input v-model="logbookStartDate" type="date" class="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
-            <input v-model="logbookEndDate" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
+            <input v-model="logbookEndDate" type="date" class="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Format</label>
             <div class="flex gap-4">
-              <label class="flex items-center gap-2 text-sm"><input type="radio" value="pdf" v-model="logbookFormat" /> PDF</label>
-              <label class="flex items-center gap-2 text-sm"><input type="radio" value="csv" v-model="logbookFormat" /> CSV</label>
+              <label class="flex items-center gap-2 text-sm min-h-11"><input type="radio" value="pdf" v-model="logbookFormat" class="w-4 h-4" /> PDF</label>
+              <label class="flex items-center gap-2 text-sm min-h-11"><input type="radio" value="csv" v-model="logbookFormat" class="w-4 h-4" /> CSV</label>
             </div>
           </div>
           <p v-if="logbookMessage" class="text-sm text-center" :class="logbookError ? 'text-red-500' : 'text-green-600'">{{ logbookMessage }}</p>
         </div>
         <div class="flex gap-3 mt-6">
-          <button @click="showLogbookModal = false" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition">Cancel</button>
-          <button @click="generateLogbook" :disabled="logbookLoading" class="flex-1 bg-[#1a3b5c] text-white py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50">
+          <button @click="showLogbookModal = false" class="flex-1 min-h-11 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition">Cancel</button>
+          <button @click="generateLogbook" :disabled="logbookLoading" class="flex-1 min-h-11 bg-[#1a3b5c] text-white py-2 rounded-lg hover:bg-[#15304a] transition disabled:opacity-50">
             {{ logbookLoading ? 'Generating...' : 'Generate & Download' }}
           </button>
         </div>
@@ -351,13 +369,13 @@
     </div>
 
     <!-- Rejection Modal -->
-    <div v-if="showRejectModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
+    <div v-if="showRejectModal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
         <h2 class="text-xl font-bold text-red-600 mb-4">Reject Vehicle Registration</h2>
         <div class="space-y-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Reason *</label>
-            <select v-model="rejectForm.reason" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
+            <select v-model="rejectForm.reason" class="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
               <option value="">Select a reason</option>
               <option value="Blurry OR/CR">Blurry OR/CR</option>
               <option value="Incorrect Plate Number">Incorrect Plate Number</option>
@@ -373,8 +391,8 @@
           </div>
         </div>
         <div class="flex gap-3 mt-6">
-          <button @click="showRejectModal = false" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition">Cancel</button>
-          <button @click="confirmReject" :disabled="!rejectForm.reason || !rejectForm.remarks" class="flex-1 bg-red-500 text-white py-2 rounded-lg hover:bg-red-600 transition disabled:opacity-50">
+          <button @click="showRejectModal = false" class="flex-1 min-h-11 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition">Cancel</button>
+          <button @click="confirmReject" :disabled="!rejectForm.reason || !rejectForm.remarks" class="flex-1 min-h-11 bg-red-500 text-white py-2 rounded-lg hover:bg-red-600 transition disabled:opacity-50">
             Confirm Rejection
           </button>
         </div>
