@@ -15,6 +15,8 @@ export const PLATE_TEMPLATES = [
   'A DA DDD',
   'A DDA DD',
   'DDDDDD', // 6-digit temporary plate
+  'DD', // protocol officials (2-digit)
+  'D', // protocol officials (1-digit)
 ];
 
 // Turns "AAA" or "AAADDDD" into a regex source like [A-Z]{3}\d{4}

@@ -19,6 +19,8 @@ export const PLATE_FORMATS = [
   { template: 'A DA DDD', scan: 'focused' },
   { template: 'A DDA DD', scan: 'focused' },
   { template: 'DDDDDD', scan: 'never' }, // 6-digit temporary plate
+  { template: 'DD', scan: 'focused' }, // protocol officials (2-digit)
+  { template: 'D', scan: 'focused' }, // protocol officials (1-digit)
 ]
 
 // "AAA" or "AAADDDD" becomes a regex source like [A-Z]{3}\d{4}
