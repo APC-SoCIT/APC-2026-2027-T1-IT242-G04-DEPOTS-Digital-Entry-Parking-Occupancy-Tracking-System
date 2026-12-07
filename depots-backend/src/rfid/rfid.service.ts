@@ -15,6 +15,94 @@ type AdmitResult =
 export class RfidService {
   constructor(private supabaseService: SupabaseService) {}
 
+  async getUnassignedVehicles() {
+    const supabase = this.supabaseService.getClient();
+
+    const { data: activeCards, error: cardError } = await supabase
+      .from('rfid_cards')
+      .select('vehicle_id')
+      .eq('status', 'active')
+      .not('vehicle_id', 'is', null);
+
+    if (cardError) throw new BadRequestException(cardError.message);
+
+    const boundVehicleIds = (activeCards || [])
+      .map((row: any) => row.vehicle_id)
+      .filter(Boolean);
+
+    let query = supabase
+      .from('vehicles')
+      .select(`
+        id,
+        plate_number,
+        vehicle_type,
+        user_id,
+        user:system_users!vehicles_user_id_fkey (
+          full_name,
+          apc_id
+        )
+      `)
+      .eq('status', 'approved')
+      .order('created_at', { ascending: false });
+
+    if (boundVehicleIds.length > 0) {
+      query = query.not('id', 'in', `(${boundVehicleIds.join(',')})`);
+    }
+
+    const { data, error } = await query;
+    if (error) throw new BadRequestException(error.message);
+
+    return data || [];
+  }
+
+  async bindVehicleCard(vehicleId: string, cardUid: string) {
+    const uid = (cardUid || '').toString().trim();
+    if (!vehicleId || !uid) {
+      throw new BadRequestException('Vehicle ID and card UID are required.');
+    }
+
+    const supabase = this.supabaseService.getClient();
+
+    const { data: vehicle, error: vehicleError } = await supabase
+      .from('vehicles')
+      .select('id, user_id, status')
+      .eq('id', vehicleId)
+      .maybeSingle();
+
+    if (vehicleError) throw new BadRequestException(vehicleError.message);
+    if (!vehicle) throw new BadRequestException('Vehicle not found.');
+    if (vehicle.status !== 'approved') {
+      throw new BadRequestException('Only approved vehicles can be bound to an RFID card.');
+    }
+
+    const { data: existingCard, error: checkError } = await supabase
+      .from('rfid_cards')
+      .select('id, status')
+      .eq('card_uid', uid)
+      .maybeSingle();
+
+    if (checkError) throw new BadRequestException(checkError.message);
+    if (existingCard && existingCard.status === 'active') {
+      throw new BadRequestException('This RFID card is already active.');
+    }
+
+    const { data, error } = await supabase
+      .from('rfid_cards')
+      .insert({
+        card_uid: uid,
+        user_id: vehicle.user_id,
+        vehicle_id: vehicle.id,
+        status: 'active',
+        issued_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error) throw new BadRequestException(error.message);
+
+    return { message: 'RFID card successfully bound to vehicle.', card: data };
+  }
+
   async bindCard(userId: string, cardUid: string) {
     const supabase = this.supabaseService.getClient();
 
@@ -269,8 +357,8 @@ export class RfidService {
 
     // Take the first free slot (conditional update protects against two taps at once)
     const candidates = (slots || [])
-  .filter((s: any) => !s.is_unavailable && s.status === 'free')
-  .sort((a: any, b: any) => String(a.slot_label).localeCompare(String(b.slot_label)));
+      .filter((s: any) => !s.is_unavailable && s.status === 'free')
+      .sort((a: any, b: any) => String(a.slot_label).localeCompare(String(b.slot_label)));
 
     let assigned: any = null;
     for (const candidate of candidates.slice(0, 5)) {
