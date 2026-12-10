@@ -6,24 +6,24 @@
 //   'focused' = only on the lines around the word "PLATE" (fewer false matches)
 //   'never'   = typed manually only
 export const PLATE_FORMATS = [
-  { template: 'AAA DDDD', scan: 'always' }, // cars, current (ABC 1234, NAA 1234)
-  { template: 'AAA DDD', scan: 'always' }, // cars, older format / vanity (ABC 123, VIP 123)
-  { template: 'AAA DD', scan: 'focused' }, // vanity / special plates (ABC 12, VIP 12)
-  { template: 'DDD AAA', scan: 'always' }, // motorcycles (123 ABC)
-  { template: 'AA DDDDD', scan: 'always' }, // motorcycles 2014 to 2016 (AB 12345)
-  { template: 'AA DDDD', scan: 'focused' },
-  { template: 'DDDD AA', scan: 'focused' },
-  { template: 'A DDD AA', scan: 'focused' },
-  { template: 'AA DDD A', scan: 'focused' },
-  { template: 'D AAA DD', scan: 'focused' },
-  { template: 'A DDDD A', scan: 'focused' },
-  { template: 'A DA DDD', scan: 'focused' },
-  { template: 'A DDA DD', scan: 'focused' },
-  { template: 'DDD DDDD', scan: 'focused' }, // diplomatic vehicles (100 1000)
-  { template: 'DDDDD', scan: 'focused' }, // other exempt / diplomatic 5-digit (12345, 10000)
-  { template: 'DDDDDD', scan: 'never' }, // 6-digit temporary plate
-  { template: 'DD', scan: 'focused' }, // protocol officials (2-digit, e.g., 16)
-  { template: 'D', scan: 'focused' }, // protocol officials (1-digit, e.g., 1)
+  { template: 'AAA DDDD', scan: 'always', category: 'car' }, // cars, current (ABC 1234, NAA 1234)
+  { template: 'AAA DDD', scan: 'always', category: 'car' }, // cars, older format / vanity (ABC 123, VIP 123)
+  { template: 'AAA DD', scan: 'focused', category: 'special' }, // vanity / special plates (ABC 12, VIP 12)
+  { template: 'DDD AAA', scan: 'always', category: 'motorcycle' }, // motorcycles (123 ABC)
+  { template: 'AA DDDDD', scan: 'always', category: 'motorcycle' }, // motorcycles 2014 to 2016 (AB 12345)
+  { template: 'AA DDDD', scan: 'focused', category: 'car' },
+  { template: 'DDDD AA', scan: 'focused', category: 'car' },
+  { template: 'A DDD AA', scan: 'focused', category: 'car' },
+  { template: 'AA DDD A', scan: 'focused', category: 'car' },
+  { template: 'D AAA DD', scan: 'focused', category: 'car' },
+  { template: 'A DDDD A', scan: 'focused', category: 'car' },
+  { template: 'A DA DDD', scan: 'focused', category: 'car' },
+  { template: 'A DDA DD', scan: 'focused', category: 'car' },
+  { template: 'DDD DDDD', scan: 'focused', category: 'diplomatic' }, // diplomatic vehicles (100 1000)
+  { template: 'DDDDD', scan: 'focused', category: 'exempt' }, // other exempt / diplomatic 5-digit (12345, 10000)
+  { template: 'DDDDDD', scan: 'never', category: 'temporary' }, // 6-digit temporary plate
+  { template: 'DD', scan: 'focused', category: 'protocol' }, // protocol officials (2-digit, e.g., 16)
+  { template: 'D', scan: 'focused', category: 'protocol' }, // protocol officials (1-digit, e.g., 1)
 ]
 
 // "AAA" or "AAADDDD" becomes a regex source like [A-Z]{3}\d{4}
@@ -66,7 +66,48 @@ const formatWithTemplate = (key, template) => {
   return out
 }
 
-export const isValidPlate = (input) => {
+const normalizeVehicleType = (vehicleType) => {
+  const t = String(vehicleType ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, '-')
+
+  if (['motorcycle', 'moto', 'mc', '2-wheel', '2wheel', 'two-wheel'].includes(t)) {
+    return 'motorcycle'
+  }
+  if (['car', 'sedan', 'suv', 'van', 'truck', '4-wheel', '4wheel', 'four-wheel', 'vehicle'].includes(t)) {
+    return 'car'
+  }
+  return t
+}
+
+export const getCompiledFormatsForType = (vehicleType) => {
+  const normalized = normalizeVehicleType(vehicleType)
+  if (!normalized) return COMPILED
+
+  if (normalized === 'motorcycle') {
+    return COMPILED.filter((c) => ['motorcycle', 'temporary'].includes(c.category))
+  }
+
+  // Default 4-wheel / standard vehicle types allow standard car formats plus special/exempt/protocol/temporary
+  return COMPILED.filter((c) => c.category !== 'motorcycle')
+}
+
+export const getAllowedPlateTemplates = (vehicleType) =>
+  getCompiledFormatsForType(vehicleType).map((c) => c.template)
+
+export const isValidPlateForType = (input, vehicleType) => {
+  const raw = String(input ?? '').trim()
+  if (!raw || raw.length > 14 || !/^[A-Za-z0-9 -]+$/.test(raw)) return false
+  const key = plateKey(raw)
+  const candidates = getCompiledFormatsForType(vehicleType)
+  return candidates.some((c) => c.key.test(key))
+}
+
+export const isValidPlate = (input, vehicleType = '') => {
+  if (vehicleType) {
+    return isValidPlateForType(input, vehicleType)
+  }
   const raw = String(input ?? '').trim()
   if (!raw || raw.length > 14 || !/^[A-Za-z0-9 -]+$/.test(raw)) return false
   const key = plateKey(raw)

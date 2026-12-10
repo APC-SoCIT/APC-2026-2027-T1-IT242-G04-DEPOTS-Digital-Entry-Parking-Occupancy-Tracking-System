@@ -57,6 +57,7 @@
             <div class="md:col-span-2">
               <label class="block text-sm font-medium text-gray-700 mb-1">Upload OR/CR Document *</label>
               <input
+                ref="orCrFileInput"
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png"
                 @change="handleFileUpload"
@@ -65,6 +66,15 @@
               <p class="text-xs text-gray-500 mt-1">Accepted: PDF, JPG, PNG · Max 10MB</p>
               <p v-if="orCrFile" class="text-xs text-green-600 mt-1">Selected: {{ orCrFile.name }}</p>
 
+              <!-- File Upload Preview -->
+              <div v-if="orCrPreviewUrl" class="mt-2">
+                <img
+                  :src="orCrPreviewUrl"
+                  alt="OR/CR upload preview"
+                  class="max-h-48 rounded-lg border border-gray-200 bg-white object-contain"
+                />
+              </div>
+
               <!-- AI Message for OR/CR -->
               <p v-if="orCrAiStatus === 'Scanning OR/CR...'" class="text-xs text-blue-500 mt-1">{{ orCrAiMessage }}</p>
               <p v-if="orCrAiStatus === 'verified'" class="text-xs text-green-600 mt-1 font-medium">{{ orCrAiMessage }}</p>
@@ -72,24 +82,41 @@
               <p v-if="orCrAiStatus === 'error'" class="text-xs text-red-500 mt-1">{{ orCrAiMessage }}</p>
             </div>
 
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Plate Number *</label>
-              <input v-model="vehicleForm.plate_number" type="text" placeholder="ABC 1234" required
-                @input="validatePlateFormat"
-                @blur="tidyPlate"
-                :class="{'border-red-500': plateFormatError, 'border-gray-300': !plateFormatError}"
-                class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
-              <p v-if="plateFormatError" class="text-xs text-red-500 mt-1">Invalid plate number format (e.g., ABC 1234).</p>
-              <p v-else class="text-xs text-gray-500 mt-1">Cars: ABC 1234 or ABC 123. Motorcycles: 123 ABC, AB 12345 and similar.</p>
-            </div>
+            <!-- Vehicle Type before Plate Number -->
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle Type *</label>
-              <select v-model="vehicleForm.vehicle_type" required
-                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]">
+              <select
+                v-model="vehicleForm.vehicle_type"
+                required
+                @change="handleVehicleTypeChange"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+              >
                 <option value="car">Car</option>
                 <option value="motorcycle">Motorcycle</option>
               </select>
             </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Plate Number *</label>
+              <input
+                ref="plateNumberInput"
+                v-model="vehicleForm.plate_number"
+                type="text"
+                :placeholder="vehicleForm.vehicle_type === 'motorcycle' ? '123 ABC or AB 12345' : 'ABC 1234'"
+                required
+                @input="validatePlateFormat"
+                @blur="tidyPlate"
+                :class="{'border-red-500': plateFormatError, 'border-gray-300': !plateFormatError}"
+                class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+              />
+              <p v-if="plateFormatError" class="text-xs text-red-500 mt-1">
+                Invalid plate number for {{ vehicleForm.vehicle_type === 'motorcycle' ? 'Motorcycle (e.g., 123 ABC, AB 12345)' : 'Car (e.g., ABC 1234, ABC 123)' }}.
+              </p>
+              <p v-else class="text-xs text-gray-500 mt-1">
+                {{ vehicleForm.vehicle_type === 'motorcycle' ? 'Motorcycles: 123 ABC, AB 12345, or 6-digit temporary plate.' : 'Cars: ABC 1234, ABC 123, or valid special/diplomatic/protocol format.' }}
+              </p>
+            </div>
+
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">OR/CR Number</label>
               <input v-model="vehicleForm.or_cr_number" type="text" placeholder="OR-12345"
@@ -115,7 +142,7 @@
         <div v-if="vehicles.length === 0" class="text-center py-6">
           <p class="text-gray-500 text-sm mb-3">No vehicles registered in your account.</p>
           <button
-            @click="showVehicleForm = true"
+            @click="openVehicleForm"
             class="text-sm bg-[#1a3b5c] text-white px-4 py-2 rounded hover:bg-[#15304a]"
           >
             Register a vehicle
@@ -213,6 +240,30 @@
 
     </main>
 
+    <!-- ADD ANOTHER VEHICLE PROMPT -->
+    <div v-if="showAddAnotherPrompt" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-sm">
+        <h2 class="text-lg font-bold text-[#1a3b5c] mb-2">Vehicle Registered</h2>
+        <p class="text-sm text-gray-600 mb-5">Add another vehicle?</p>
+        <div class="flex gap-3">
+          <button
+            type="button"
+            @click="handleAddAnotherNo"
+            class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition font-medium"
+          >
+            No
+          </button>
+          <button
+            type="button"
+            @click="handleAddAnotherYes"
+            class="flex-1 bg-[#1a3b5c] text-white py-2 rounded-lg hover:bg-[#15304a] transition font-medium"
+          >
+            Yes
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- EDIT VEHICLE MODAL -->
     <div v-if="showEditModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
       <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
@@ -220,22 +271,22 @@
 
         <div class="space-y-4">
           <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle Type *</label>
+            <select v-model="editForm.vehicle_type" @change="validateEditPlateFormat" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]">
+              <option value="car">Car</option>
+              <option value="motorcycle">Motorcycle</option>
+            </select>
+          </div>
+
+          <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Plate Number *</label>
             <input v-model="editForm.plate_number" type="text"
               @input="validateEditPlateFormat"
               @blur="tidyEditPlate"
               :class="{'border-red-500': editPlateError, 'border-gray-300': !editPlateError}"
               class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]" />
-            <p v-if="editPlateError" class="text-xs text-red-500 mt-1">Invalid plate number format (e.g., ABC 1234).</p>
+            <p v-if="editPlateError" class="text-xs text-red-500 mt-1">Invalid plate number format for {{ editForm.vehicle_type }}.</p>
             <p v-else class="text-xs text-gray-500 mt-1">Cars: ABC 1234 or ABC 123. Motorcycles: 123 ABC, AB 12345 and similar.</p>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle Type *</label>
-            <select v-model="editForm.vehicle_type" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]">
-              <option value="car">Car</option>
-              <option value="motorcycle">Motorcycle</option>
-            </select>
           </div>
 
           <div>
@@ -288,7 +339,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import Tesseract from 'tesseract.js'
 import VehicleDetailsModal from '../components/VehicleDetailsModal.vue'
@@ -301,13 +352,17 @@ const API = import.meta.env.VITE_API_URL
 const currentUser = ref({})
 const vehicles = ref([])
 const showVehicleForm = ref(false)
+const showAddAnotherPrompt = ref(false)
+const plateNumberInput = ref(null)
+const orCrFileInput = ref(null)
 const vehicleForm = ref({
-  plate_number: '',
   vehicle_type: 'car',
+  plate_number: '',
   or_cr_number: '',
   school_year: '',
 })
 const orCrFile = ref(null)
+const orCrPreviewUrl = ref('')
 const vehicleError = ref('')
 const vehicleLoading = ref(false)
 const plateFormatError = ref(false)
@@ -384,30 +439,45 @@ const slotClass = (slot) => {
   return 'bg-gray-400'
 }
 
-// Plate format validation: cars and motorcycles, old and new layouts
+// Plate format validation scoped to the selected vehicle type
 const validatePlateFormat = () => {
   const upper = vehicleForm.value.plate_number.toUpperCase()
   vehicleForm.value.plate_number = upper
-  plateFormatError.value = upper.trim().length > 0 && !isValidPlate(upper)
+  plateFormatError.value = upper.trim().length > 0 && !isValidPlate(upper, vehicleForm.value.vehicle_type)
+}
+
+const handleVehicleTypeChange = () => {
+  validatePlateFormat()
 }
 
 // When the user leaves the field, tidy it: "abc1234" becomes "ABC 1234"
 const tidyPlate = () => {
   const tidy = normalizePlate(vehicleForm.value.plate_number)
   vehicleForm.value.plate_number = tidy
-  plateFormatError.value = tidy.length > 0 && !isValidPlate(tidy)
+  plateFormatError.value = tidy.length > 0 && !isValidPlate(tidy, vehicleForm.value.vehicle_type)
 }
 
 const validateEditPlateFormat = () => {
   const upper = editForm.value.plate_number.toUpperCase()
   editForm.value.plate_number = upper
-  editPlateError.value = upper.trim().length > 0 && !isValidPlate(upper)
+  editPlateError.value = upper.trim().length > 0 && !isValidPlate(upper, editForm.value.vehicle_type)
 }
 
 const tidyEditPlate = () => {
   const tidy = normalizePlate(editForm.value.plate_number)
   editForm.value.plate_number = tidy
-  editPlateError.value = tidy.length > 0 && !isValidPlate(tidy)
+  editPlateError.value = tidy.length > 0 && !isValidPlate(tidy, editForm.value.vehicle_type)
+}
+
+const clearPreviewUrl = () => {
+  if (orCrPreviewUrl.value) {
+    URL.revokeObjectURL(orCrPreviewUrl.value)
+    orCrPreviewUrl.value = ''
+  }
+}
+
+const openVehicleForm = () => {
+  showVehicleForm.value = true
 }
 
 const toggleVehicleForm = () => {
@@ -419,16 +489,35 @@ const toggleVehicleForm = () => {
 
 const resetForm = () => {
   vehicleForm.value = {
-    plate_number: '',
     vehicle_type: 'car',
+    plate_number: '',
     or_cr_number: '',
     school_year: '',
   }
   orCrFile.value = null
+  clearPreviewUrl()
+  if (orCrFileInput.value) {
+    orCrFileInput.value.value = ''
+  }
   vehicleError.value = ''
   orCrAiStatus.value = ''
   orCrAiMessage.value = ''
   plateFormatError.value = false
+}
+
+const handleAddAnotherYes = async () => {
+  showAddAnotherPrompt.value = false
+  resetForm()
+  showVehicleForm.value = true
+  await nextTick()
+  plateNumberInput.value?.focus()
+}
+
+const handleAddAnotherNo = async () => {
+  showAddAnotherPrompt.value = false
+  resetForm()
+  showVehicleForm.value = false
+  await fetchVehicles()
 }
 
 const handleFileUpload = async (event) => {
@@ -441,6 +530,7 @@ const handleFileUpload = async (event) => {
   if (!allowedTypes.includes(file.type)) {
     fail('Invalid file type. Only PDF, JPG, and PNG are allowed.')
     orCrFile.value = null
+    clearPreviewUrl()
     event.target.value = ''
     return
   }
@@ -448,12 +538,17 @@ const handleFileUpload = async (event) => {
   if (file.size > maxSize) {
     fail('File size exceeds 10MB limit.')
     orCrFile.value = null
+    clearPreviewUrl()
     event.target.value = ''
     return
   }
 
   vehicleError.value = ''
   orCrFile.value = file
+  clearPreviewUrl()
+  if (file.type.startsWith('image/')) {
+    orCrPreviewUrl.value = URL.createObjectURL(file)
+  }
   orCrAiMessage.value = ''
 
   // Tesseract.js reads images only, not PDFs
@@ -480,7 +575,7 @@ const handleFileUpload = async (event) => {
 
     if (plate) {
       vehicleForm.value.plate_number = plate
-      plateFormatError.value = !isValidPlate(plate)
+      plateFormatError.value = !isValidPlate(plate, vehicleForm.value.vehicle_type)
       filled.push('Plate Number')
     }
     if (orCrMatch) {
@@ -537,9 +632,9 @@ const handleRegisterVehicle = async () => {
     return
   }
 
-  if (!isValidPlate(vehicleForm.value.plate_number)) {
+  if (!isValidPlate(vehicleForm.value.plate_number, vehicleForm.value.vehicle_type)) {
     plateFormatError.value = true
-    fail('Invalid plate number format (e.g., ABC 1234).')
+    fail(`Invalid plate number format for ${vehicleForm.value.vehicle_type}.`)
     return
   }
 
@@ -574,11 +669,9 @@ const handleRegisterVehicle = async () => {
     }
 
     const message = data.message || 'Vehicle registration submitted. Awaiting BMO review.'
-
-    resetForm()
-    showVehicleForm.value = false
     await fetchVehicles()
     notify.success(message)
+    showAddAnotherPrompt.value = true
   } catch (err) {
     fail('Server error. Please try again.')
   } finally {
@@ -602,7 +695,7 @@ const openEditModal = (vehicle) => {
 }
 
 const submitEditVehicle = async () => {
-  if (!isValidPlate(editForm.value.plate_number)) {
+  if (!isValidPlate(editForm.value.plate_number, editForm.value.vehicle_type)) {
     editPlateError.value = true
     return
   }
@@ -672,6 +765,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  clearPreviewUrl()
   if (slotTimer) clearInterval(slotTimer)
 })
 </script>
