@@ -4,7 +4,7 @@ An RFID-based smart parking management system for **Asia Pacific College (APC)**
 
 ---
 
-## 📌 Project Overview
+## Project Overview
 
 DEPOTS replaces APC's current manual parking process — where guards check stickers and write entries in logbooks — with an integrated digital solution using:
 
@@ -20,7 +20,7 @@ This system is currently in the **design and prototype phase** (MSYADD1 AY 2026�
 
 ---
 
-## 🌐 Live Prototype (Deployed)
+## Live Prototype (Deployed)
 
 | Service | URL | Status |
 |---------|-----|--------|
@@ -28,7 +28,7 @@ This system is currently in the **design and prototype phase** (MSYADD1 AY 2026�
 | **Backend (Render)** | https://depots-backend.onrender.com | ✅ Live |
 | **Database (Supabase)** | Supabase PostgreSQL (cloud) | ✅ Connected |
 
-**⚠️ Note:** The free-tier backend spins down after 15 minutes of inactivity. The first request may take ~50 seconds to wake up.
+** Note:** The free-tier backend spins down after 15 minutes of inactivity. The first request may take ~50 seconds to wake up.
 
 ---
 
@@ -46,7 +46,7 @@ This system is currently in the **design and prototype phase** (MSYADD1 AY 2026�
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
 | **Layer** | **Technology** |
 |-----------|----------------|
@@ -62,7 +62,7 @@ This system is currently in the **design and prototype phase** (MSYADD1 AY 2026�
 
 ---
 
-## 📁 Repository Structure
+## Repository Structure
 
     APC-2026-2027-T1-IT242-G04-DEPOTS/
     ├── depots-frontend/
@@ -124,7 +124,7 @@ This system is currently in the **design and prototype phase** (MSYADD1 AY 2026�
 
 ---
 
-## 🖥️ Available Screens
+## Available Screens
 
 | **#** | **Screen** | **Route** | **Access** |
 |-------|------------|-----------|------------|
@@ -140,7 +140,7 @@ This system is currently in the **design and prototype phase** (MSYADD1 AY 2026�
 
 ---
 
-## 🔌 Backend API Endpoints
+## Backend API Endpoints
 
 | Method | Endpoint | Access | Description |
 |--------|----------|--------|-------------|
@@ -159,7 +159,7 @@ This system is currently in the **design and prototype phase** (MSYADD1 AY 2026�
 
 ---
 
-## 🔑 Test Credentials
+## Test Credentials
 
 | Role | APC ID | Password |
 |------|--------|----------|
@@ -171,7 +171,7 @@ This system is currently in the **design and prototype phase** (MSYADD1 AY 2026�
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -207,7 +207,7 @@ Then run:
 
 ---
 
-## 📦 Deployment
+## Deployment
 
 | Component | Platform | Auto-Deploy |
 |-----------|----------|-------------|
@@ -232,13 +232,13 @@ Or trigger manual deploy from the Render dashboard.
 
 ---
 
-## 📝 Key Features (Prototype)
+## Key Features (Prototype)
 
 - ✅ Online registration with APC ID upload (PDF/JPG/PNG, max 10MB)
 - ✅ BMO Admin approval with role assignment (Student, Faculty, Staff, Guard, BMO User)
 - ✅ Audit trail with `approved_by` and `approved_at`
 - ✅ Vehicle registration with OR/CR upload
-- ✅ BMO User vehicle approval workflow
+- ✅ BMO User vehicle approval workflows
 - ✅ Role-based dashboards and redirects
 - ✅ Live slot map display (mock data)
 - ✅ Printable logbook UI (backend pending)
@@ -247,13 +247,13 @@ Or trigger manual deploy from the Render dashboard.
 
 ---
 
-## 📝 License
+## License
 
 This project is developed for academic purposes at Asia Pacific College (APC).
 
 ---
 
-## 📞 Contact
+## Contact
 
 For questions or concerns, contact the LostOnes team:
 
