@@ -13,6 +13,7 @@ import { VisitorsModule } from './visitors/visitors.module';
 import { GateModule } from './gate/gate.module';
 import { LogsModule } from './logs/logs.module';
 import { VehicleInfoModule } from './vehicle-info/vehicle-info.module';
+import { MqttModule } from './mqtt/mqtt.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { VehicleInfoModule } from './vehicle-info/vehicle-info.module';
     GateModule,
     LogsModule,
     VehicleInfoModule,
+    MqttModule,
   ],
   controllers: [AppController],
   providers: [AppService],

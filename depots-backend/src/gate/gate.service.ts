@@ -1,5 +1,6 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
+import { MqttService } from '../mqtt/mqtt.service';
 import { writeAudit } from '../audit/audit.util';
 import { normalizePlate } from '../common/plate.util';
 import { EmergencyOverrideDto, OVERRIDE_REASONS } from './dto/emergency-override.dto';
@@ -8,7 +9,12 @@ const GATE_ID = 'GATE-1';
 
 @Injectable()
 export class GateService {
-  constructor(private supabaseService: SupabaseService) {}
+  private readonly logger = new Logger(GateService.name);
+
+  constructor(
+    private supabaseService: SupabaseService,
+    private mqttService: MqttService,
+  ) {}
 
   private async findOpenLog(
     supabase: any,
@@ -162,7 +168,7 @@ export class GateService {
     );
   }
 
-  // Simulate Exit: close the log and free the slot
+  // Simulate / Process Exit: close the log, free the slot, and publish compact MQTT event
   async processExit(identifier: string, staffId: string) {
     const raw = (identifier || '').toString().trim();
     if (!raw || raw.length > 64) {
@@ -269,6 +275,25 @@ export class GateService {
       },
     });
 
+    try {
+      this.mqttService.publishFeed('depots-exit-gate', {
+        gate_id: GATE_ID,
+        slot_label: slotLabel,
+        plate_number: plate || 'No Vehicle',
+        duration_minutes: durationMinutes,
+      });
+      if (slotLabel) {
+        this.mqttService.publishFeed('depots-slot-status', {
+          slot_label: slotLabel,
+          status: 'free',
+        });
+      }
+    } catch (err: any) {
+      this.logger.warn(
+        `Exit recorded, but MQTT publish failed: ${err?.message || err}`,
+      );
+    }
+
     return {
       message: 'Exit recorded.',
       exit: {
@@ -283,7 +308,7 @@ export class GateService {
     };
   }
 
-  // Emergency Override: the barrier is a simulated state, the audit row is the record
+  // Emergency Override: the audit row is the record + MQTT barrier command
   async emergencyOverride(dto: EmergencyOverrideDto, staffId: string) {
     const supabase = this.supabaseService.getClient();
 
@@ -312,6 +337,15 @@ export class GateService {
     if (error) {
       throw new BadRequestException(
         'The override could not be recorded, so it was not applied. Please try again.',
+      );
+    }
+
+    const barrierCommand = action === 'open' ? 'OPEN' : 'CLOSE';
+    try {
+      this.mqttService.publishFeed('depots-barrier', barrierCommand);
+    } catch (err: any) {
+      this.logger.warn(
+        `Override logged, but MQTT publish to depots-barrier failed: ${err?.message || err}`,
       );
     }
 
