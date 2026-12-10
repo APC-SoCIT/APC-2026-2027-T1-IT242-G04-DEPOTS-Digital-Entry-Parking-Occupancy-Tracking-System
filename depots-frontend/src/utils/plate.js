@@ -11,14 +11,14 @@ export const PLATE_FORMATS = [
   { template: 'AAA DD', scan: 'focused', category: 'special' }, // vanity / special plates (ABC 12, VIP 12)
   { template: 'DDD AAA', scan: 'always', category: 'motorcycle' }, // motorcycles (123 ABC)
   { template: 'AA DDDDD', scan: 'always', category: 'motorcycle' }, // motorcycles 2014 to 2016 (AB 12345)
-  { template: 'AA DDDD', scan: 'focused', category: 'car' },
-  { template: 'DDDD AA', scan: 'focused', category: 'car' },
-  { template: 'A DDD AA', scan: 'focused', category: 'car' },
-  { template: 'AA DDD A', scan: 'focused', category: 'car' },
-  { template: 'D AAA DD', scan: 'focused', category: 'car' },
-  { template: 'A DDDD A', scan: 'focused', category: 'car' },
-  { template: 'A DA DDD', scan: 'focused', category: 'car' },
-  { template: 'A DDA DD', scan: 'focused', category: 'car' },
+  { template: 'AA DDDD', scan: 'focused', category: 'motorcycle' }, // motorcycles (AB 1234)
+  { template: 'DDDD AA', scan: 'focused', category: 'motorcycle' }, // motorcycles (1234 AB)
+  { template: 'A DDD AA', scan: 'focused', category: 'motorcycle' }, // motorcycles current LTO (N 881 LB, N 811 LB)
+  { template: 'AA DDD A', scan: 'focused', category: 'motorcycle' }, // motorcycles (AB 123 C)
+  { template: 'D AAA DD', scan: 'focused', category: 'motorcycle' }, // motorcycles (1 ABC 23)
+  { template: 'A DDDD A', scan: 'focused', category: 'motorcycle' }, // motorcycles (A 1234 B)
+  { template: 'A DA DDD', scan: 'focused', category: 'motorcycle' }, // motorcycles (A 1B 234)
+  { template: 'A DDA DD', scan: 'focused', category: 'motorcycle' }, // motorcycles (A 12B 34)
   { template: 'DDD DDDD', scan: 'focused', category: 'diplomatic' }, // diplomatic vehicles (100 1000)
   { template: 'DDDDD', scan: 'focused', category: 'exempt' }, // other exempt / diplomatic 5-digit (12345, 10000)
   { template: 'DDDDDD', scan: 'never', category: 'temporary' }, // 6-digit temporary plate
