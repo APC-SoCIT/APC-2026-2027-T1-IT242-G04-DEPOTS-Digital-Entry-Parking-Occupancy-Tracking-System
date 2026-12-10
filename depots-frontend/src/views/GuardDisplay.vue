@@ -10,6 +10,13 @@
       <div class="flex items-center gap-3 sm:gap-4">
         <span class="text-sm hidden sm:inline">Welcome, {{ currentUser.full_name || 'Guard' }}!</span>
         <button
+          type="button"
+          @click="showSimBox = !showSimBox"
+          class="text-xs sm:text-sm bg-yellow-500/20 text-yellow-300 border border-yellow-500/60 min-h-11 px-3 py-2 rounded hover:bg-yellow-500/30 transition font-medium"
+        >
+          {{ showSimBox ? 'Hide Simulation' : 'Show Simulation' }}
+        </button>
+        <button
           @click="handleLogout"
           class="text-sm bg-white text-[#0f2338] min-h-11 px-4 py-2 rounded hover:bg-slate-200 transition font-medium"
         >
@@ -36,9 +43,14 @@
 
     <main class="flex-1 p-4 sm:p-6">
 
-      <!-- SIMULATION BOX (For Testing) -->
-      <div class="mb-6 p-4 bg-yellow-900/40 border border-yellow-600 rounded-lg shadow-sm space-y-3">
-        <p class="text-sm text-yellow-300 font-bold">🛠️ Hardware Simulation (For Testing Only)</p>
+      <!-- SIMULATION BOX (For Testing & Demo Fallback) -->
+      <div
+        v-if="showSimBox"
+        class="mb-6 p-4 bg-yellow-900/40 border border-yellow-600 rounded-lg shadow-sm space-y-3"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-sm text-yellow-300 font-bold">🛠️ Hardware Simulation (Testing &amp; Demo Fallback)</p>
+        </div>
 
         <div class="flex flex-col md:flex-row gap-3">
           <input
@@ -123,7 +135,7 @@
             <span class="flex items-center gap-1"><span class="w-4 h-4 bg-blue-500 rounded"></span> Unavailable</span>
             <span class="flex items-center gap-1"><span class="w-4 h-4 bg-gray-500 rounded"></span> Unknown</span>
           </div>
-          <p class="text-xs text-slate-400 mt-2">Click a slot to see its status or manage it. The page refreshes every 5 seconds.</p>
+          <p class="text-xs text-slate-400 mt-2">Click a slot to see its status or manage it. Syncs automatically every 5 seconds.</p>
         </div>
 
         <!-- Right column -->
@@ -175,7 +187,7 @@
             </div>
 
             <p class="text-xs text-slate-400 mt-3">
-              The barrier is a simulated state for now. Every override is saved with your account and the time.
+              Every barrier override is logged with your account and synced to the gate controller.
             </p>
           </div>
 
@@ -733,6 +745,7 @@ const confirmClear = async () => {
 }
 
 // ----- Simulation: gate tap + exit -----
+const showSimBox = ref(true)
 const simCardUid = ref('')
 const simExitId = ref('')
 

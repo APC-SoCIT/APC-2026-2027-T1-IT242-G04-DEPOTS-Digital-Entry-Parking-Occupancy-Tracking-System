@@ -105,7 +105,13 @@ export class MqttService implements OnModuleInit, OnModuleDestroy {
     }
 
     const topic = `${this.username}/feeds/${feedKey}`;
-    this.client.publish(topic, serialized, { qos: 0, retain: false });
+    this.client.publish(topic, serialized, { qos: 0, retain: false }, (err) => {
+      if (err) {
+        this.logger.error(`Failed to publish to ${topic}: ${err.message}`);
+      } else {
+        this.logger.log(`Published to ${topic}: ${serialized}`);
+      }
+    });
   }
 
   private async handleMessage(topic: string, rawText: string) {
