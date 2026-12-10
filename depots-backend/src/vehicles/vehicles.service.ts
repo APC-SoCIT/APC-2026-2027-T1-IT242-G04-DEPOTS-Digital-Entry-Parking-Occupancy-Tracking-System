@@ -7,7 +7,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { isValidPlate, normalizePlate } from '../common/plate.util';
 
 const VEHICLE_TYPES = ['car', 'motorcycle', 'bike'];
-const PLATE_ERROR = 'Invalid plate number format (e.g., ABC 1234).';
+const PLATE_ERROR = 'Invalid plate number format for the selected vehicle type.';
 
 @Injectable()
 export class VehiclesService {
@@ -26,15 +26,18 @@ export class VehiclesService {
   ) {
     const supabase = this.supabaseService.getClient();
 
-    // Validate plate format: cars and motorcycles, old and new layouts
-    if (typeof dto.plate_number !== 'string' || !isValidPlate(dto.plate_number)) {
-      throw new BadRequestException(PLATE_ERROR);
-    }
-    const formattedPlate = normalizePlate(dto.plate_number);
-
     if (!VEHICLE_TYPES.includes(dto.vehicle_type)) {
       throw new BadRequestException('Vehicle type must be: car, motorcycle, or bike');
     }
+
+    // Validate plate format against the selected vehicle type
+    if (
+      typeof dto.plate_number !== 'string' ||
+      !isValidPlate(dto.plate_number, dto.vehicle_type)
+    ) {
+      throw new BadRequestException(PLATE_ERROR);
+    }
+    const formattedPlate = normalizePlate(dto.plate_number);
 
     const { data: existing } = await supabase
       .from('vehicles')
@@ -203,15 +206,18 @@ export class VehiclesService {
       throw new BadRequestException('Approved vehicles cannot be edited directly. Contact BMO support for changes.');
     }
 
-    // 2. Validate plate format and vehicle type
-    if (typeof dto?.plate_number !== 'string' || !isValidPlate(dto.plate_number)) {
-      throw new BadRequestException(PLATE_ERROR);
-    }
-    const formattedPlate = normalizePlate(dto.plate_number);
-
+    // 2. Validate vehicle type and plate format
     if (!VEHICLE_TYPES.includes(dto?.vehicle_type)) {
       throw new BadRequestException('Vehicle type must be: car, motorcycle, or bike');
     }
+
+    if (
+      typeof dto?.plate_number !== 'string' ||
+      !isValidPlate(dto.plate_number, dto.vehicle_type)
+    ) {
+      throw new BadRequestException(PLATE_ERROR);
+    }
+    const formattedPlate = normalizePlate(dto.plate_number);
 
     // 3. Check for duplicate plate if plate was changed
     if (formattedPlate !== existing.plate_number) {
