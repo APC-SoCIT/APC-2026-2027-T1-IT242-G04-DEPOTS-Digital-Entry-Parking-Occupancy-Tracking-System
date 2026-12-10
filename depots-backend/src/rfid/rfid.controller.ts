@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, BadRequestException } from '@nestjs/common';
 import { RfidService } from './rfid.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
@@ -18,7 +18,9 @@ export class RfidController {
     @Body('vehicleId') vehicleId: string,
     @Body('cardUid') cardUid: string,
   ) {
-    if (!vehicleId || !cardUid) throw new Error('Missing vehicleId or cardUid');
+    if (!vehicleId || !cardUid) {
+      throw new BadRequestException('Missing vehicleId or cardUid');
+    }
     return this.rfidService.bindVehicleCard(vehicleId, cardUid);
   }
 
@@ -28,13 +30,17 @@ export class RfidController {
     @Body('registeredUserId') registeredUserId: string,
     @Body('cardUid') cardUid: string,
   ) {
-    if (!registeredUserId || !cardUid) throw new Error('Missing registeredUserId or cardUid');
+    if (!registeredUserId || !cardUid) {
+      throw new BadRequestException('Missing registeredUserId or cardUid');
+    }
     return this.rfidService.bindCard(registeredUserId, cardUid);
   }
 
   @Post('gate-tap')
   async gateTap(@Body('cardUid') cardUid: string) {
-    if (!cardUid) throw new Error('Missing cardUid');
+    if (!cardUid) {
+      throw new BadRequestException('Missing cardUid');
+    }
     return this.rfidService.processGateTap(cardUid);
   }
 }

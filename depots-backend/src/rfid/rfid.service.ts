@@ -1,5 +1,6 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
+import { MqttService } from '../mqtt/mqtt.service';
 import { computeSlotSummary } from '../slots/slot-utils';
 import { writeAudit } from '../audit/audit.util';
 
@@ -13,7 +14,12 @@ type AdmitResult =
 
 @Injectable()
 export class RfidService {
-  constructor(private supabaseService: SupabaseService) {}
+  private readonly logger = new Logger(RfidService.name);
+
+  constructor(
+    private supabaseService: SupabaseService,
+    private mqttService: MqttService,
+  ) {}
 
   async getUnassignedVehicles() {
     const supabase = this.supabaseService.getClient();
@@ -318,7 +324,7 @@ export class RfidService {
     };
   }
 
-  // Shared by registered users and visitors: capacity check, slot assignment, entry log
+  // Shared by registered users and visitors: capacity check, slot assignment, entry log, MQTT publish
   private async admit(
     supabase: any,
     ctx: {
@@ -398,6 +404,22 @@ export class RfidService {
         .update({ status: 'free', updated_at: new Date().toISOString() })
         .eq('id', assigned.id);
       throw new BadRequestException(logError.message);
+    }
+
+    try {
+      this.mqttService.publishFeed('depots-entry-gate', {
+        gate_id: GATE_ID,
+        slot_label: assigned.slot_label,
+        action: 'GRANTED',
+      });
+      this.mqttService.publishFeed('depots-slot-status', {
+        slot_label: assigned.slot_label,
+        status: 'occupied',
+      });
+    } catch (err: any) {
+      this.logger.warn(
+        `Entry admitted, but MQTT publish failed: ${err?.message || err}`,
+      );
     }
 
     return { parkingFull: false, slot_label: assigned.slot_label };
