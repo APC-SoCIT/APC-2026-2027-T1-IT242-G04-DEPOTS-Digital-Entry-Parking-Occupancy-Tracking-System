@@ -1,14 +1,38 @@
 <template>
   <div class="border-2 border-dashed border-gray-400 rounded-lg p-4 sm:p-6 flex flex-col items-center justify-center bg-gray-50">
 
-    <div v-if="isStaff" class="w-full max-w-md mb-4">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Select Approved Vehicle *</label>
+    <div v-if="isStaff" class="w-full max-w-md mb-4 space-y-2">
+      <label class="block text-sm font-medium text-gray-700">Select Approved Vehicle *</label>
+
+      <div class="relative">
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Search plate, owner name, APC ID, or type..."
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 pr-14 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
+        />
+        <button
+          v-if="searchQuery"
+          type="button"
+          @click="searchQuery = ''"
+          class="absolute inset-y-0 right-2.5 flex items-center text-xs font-medium text-gray-500 hover:text-gray-800"
+        >
+          Clear
+        </button>
+      </div>
+
+      <p class="text-xs text-gray-500">
+        Showing {{ filteredVehicles.length }} of {{ unassignedVehicles.length }} approved vehicles
+      </p>
+
       <select
         v-model="selectedVehicleId"
         class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3b5c]"
       >
-        <option value="" disabled>Select an approved vehicle without an active RFID card</option>
-        <option v-for="v in unassignedVehicles" :key="v.id" :value="v.id">
+        <option value="" disabled>
+          {{ filteredVehicles.length ? 'Select an approved vehicle without an active RFID card' : 'No matching vehicles found' }}
+        </option>
+        <option v-for="v in filteredVehicles" :key="v.id" :value="v.id">
           {{ v.plate_number }} — {{ v.user?.full_name || 'Owner' }} ({{ v.vehicle_type }})
         </option>
       </select>
@@ -55,7 +79,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 
 const props = defineProps({
   userId: {
@@ -78,9 +102,29 @@ const errorMessage = ref('')
 const successMessage = ref('')
 const unassignedVehicles = ref([])
 const selectedVehicleId = ref('')
+const searchQuery = ref('')
 let scanTimeout = null
 
 const API = import.meta.env.VITE_API_URL
+
+const filteredVehicles = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase()
+  if (!query) return unassignedVehicles.value
+
+  return unassignedVehicles.value.filter((v) => {
+    const plate = (v.plate_number || '').toLowerCase()
+    const owner = (v.user?.full_name || '').toLowerCase()
+    const apcId = (v.user?.apc_id || '').toLowerCase()
+    const type = (v.vehicle_type || '').toLowerCase()
+
+    return (
+      plate.includes(query) ||
+      owner.includes(query) ||
+      apcId.includes(query) ||
+      type.includes(query)
+    )
+  })
+})
 
 const fetchUnassignedVehicles = async () => {
   if (!props.isStaff) return
@@ -158,6 +202,7 @@ const submitCard = async () => {
     successMessage.value = '✓ RFID Card successfully bound!'
     buffer.value = ''
     selectedVehicleId.value = ''
+    searchQuery.value = ''
     emit('card-bound')
     if (props.isStaff) fetchUnassignedVehicles()
   } catch (err) {
