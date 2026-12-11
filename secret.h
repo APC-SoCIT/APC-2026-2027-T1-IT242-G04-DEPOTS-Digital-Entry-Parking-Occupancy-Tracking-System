@@ -6,7 +6,7 @@
 #define WLAN_PASS     "YOUR_WIFI_PASSWORD"
 
 // Adafruit IO Credentials (Must match your Nest.js backend .env)
-#define AIO_USERNAME  "YOUR_ADAFRUIT_IO_USERNAME"
-#define AIO_KEY       "YOUR_ADAFRUIT_IO_ACTIVE_KEY"
+#define AIO_USERNAME  "W4rds"
+#define AIO_KEY       "aio_JumR99VyjJtc9HPiBhl45AxygHN6
 
 #endif
